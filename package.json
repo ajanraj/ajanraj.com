@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@content-collections/cli": "0.1.9",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tanstack/devtools-vite": "^0.8.7",
     "@types/node": "^26.6.7",
     "@types/react": "^19.3.1",
