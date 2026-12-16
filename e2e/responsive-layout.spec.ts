@@ -64,3 +64,41 @@ for (const width of [320, 640, 1280]) {
     await expectPageToFit(page);
   });
 }
+
+test("the narrow activity chart has an unobscured keyboard focus ring and can scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const chart = page.getByRole("region", { name: /GitHub contributions/ });
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Gear" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(chart).toBeFocused();
+  await expect(chart).toHaveCSS("mask-image", "none");
+  await expect(chart).not.toHaveCSS("outline-style", "none");
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => chart.evaluate((el) => el.scrollLeft)).toBeLessThan(0);
+});
+
+test("large browser text keeps mobile controls and project dates in bounds", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "The browser font preference uses Chromium's protocol.");
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const session = await page.context().newCDPSession(page);
+  await session.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
+  await page.goto("/projects/batchwork");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  for (const name of ["Home", "Writing", "Projects", "Photos", "Gear"]) {
+    const tab = nav.getByRole("link", { name, exact: true });
+    await expect(tab).toBeInViewport({ ratio: 1 });
+    expect(await tab.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await expectPageToFit(page);
+  await nav.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Projects");
+  await expectPageToFit(page);
+});

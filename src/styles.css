@@ -201,6 +201,7 @@
 @layer components {
   .page-inset {
     @apply px-2 sm:px-8;
+    overflow-wrap: anywhere;
   }
   .page-title {
     @apply font-heading text-[2.625rem] leading-[1.05] tracking-tight sm:text-5xl;

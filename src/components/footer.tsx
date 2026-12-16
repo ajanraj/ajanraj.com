@@ -20,7 +20,7 @@ export default function Footer() {
           Gear
         </Link>
       </div>
-      <div className="flex items-center">
+      <div className="flex flex-wrap items-center">
         <Button asChild className="size-10 sm:hidden" size="icon" variant="ghost">
           <a aria-label="Email" href="mailto:hey@ajanraj.com">
             <Mail aria-hidden="true" />

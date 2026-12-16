@@ -49,7 +49,7 @@ function ProjectPage() {
   return (
     <motion.main className="page-inset border-t border-dashed pt-8" {...pageMotion}>
       <motion.div className="mb-8" {...sectionMotion(0.04)}>
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h1 className="page-title">{project.name}</h1>
           <time className="font-mono text-sm text-muted-foreground">{project.year}</time>
         </div>

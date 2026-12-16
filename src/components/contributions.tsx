@@ -41,7 +41,7 @@ export const Contributions = ({ data }: ContributionsProps) => {
       </div>
       <ContributionGraphCalendar
         aria-label={`GitHub contributions, ${range}`}
-        className="w-full rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring @max-[38rem]:pl-4 @max-[38rem]:[mask-image:linear-gradient(to_right,transparent,black_1rem)] [&>svg]:h-auto [&>svg]:w-full [&>svg]:min-w-[38rem]"
+        className="w-full rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring @max-[38rem]:pl-4 @max-[38rem]:not-focus-visible:[mask-image:linear-gradient(to_right,transparent,black_1rem)] [&>svg]:h-auto [&>svg]:w-full [&>svg]:min-w-[38rem]"
         role="region"
         tabIndex={0}
       >

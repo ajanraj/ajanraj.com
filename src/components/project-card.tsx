@@ -84,7 +84,7 @@ export default function ProjectCard({
           )}
         </div>
         <div className="px-1 pb-1">
-          <div className="mt-4 flex items-baseline justify-between gap-3">
+          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h3 className="page-heading text-[1.625rem] leading-tight">{project.name}</h3>
             <time className="font-mono text-xs text-muted-foreground">{project.year}</time>
           </div>

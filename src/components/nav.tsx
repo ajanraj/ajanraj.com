@@ -39,10 +39,10 @@ export default function Nav() {
                 <Link
                   to={href}
                   activeOptions={{ exact: href === "/", includeSearch: false }}
-                  className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-2xl text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-primary/20 aria-[current=page]:text-foreground motion-safe:transition-colors sm:min-h-11 sm:flex-row sm:gap-2 sm:px-2 sm:text-sm md:px-3"
+                  className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-2xl text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-primary/20 aria-[current=page]:text-foreground motion-safe:transition-colors max-[18rem]:min-h-[48px] sm:min-h-11 sm:flex-row sm:gap-2 sm:px-2 sm:text-sm md:px-3"
                 >
-                  <Icon aria-hidden="true" className="size-[18px]" />
-                  {name}
+                  <Icon aria-hidden="true" className="size-[18px] max-[18rem]:size-[22px]" />
+                  <span className="max-[18rem]:sr-only">{name}</span>
                 </Link>
               </li>
             ))}

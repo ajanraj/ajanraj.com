@@ -113,7 +113,7 @@ function HomePage() {
     <motion.main {...pageMotion}>
       {/* Intro Section */}
       <motion.div
-        className="page-inset flex items-center gap-4 border-y border-dashed py-7 sm:gap-6 sm:py-8"
+        className="page-inset flex items-center gap-4 border-y border-dashed py-7 max-[18rem]:flex-col max-[18rem]:items-start sm:gap-6 sm:py-8"
         {...sectionMotion(0.04)}
       >
         <motion.img
