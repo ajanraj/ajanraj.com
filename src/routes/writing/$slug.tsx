@@ -17,6 +17,7 @@ function formatDate(dateString: string) {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -72,7 +73,7 @@ function WritingPost() {
   const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
 
   return (
-    <motion.main className="border-t border-dashed px-8 pt-8" {...pageMotion}>
+    <motion.main className="page-inset border-t border-dashed pt-8" {...pageMotion}>
       <div className="relative">
         <article>
           <motion.header className="mb-8" {...sectionMotion(0.04)}>
@@ -85,11 +86,13 @@ function WritingPost() {
                 />
               </motion.div>
             )}
-            <h1 className="page-heading mb-2 font-bold text-2xl md:text-4xl">{metadata.title}</h1>
+            <h1 className="page-heading mb-3 text-balance text-4xl leading-tight sm:text-[2.625rem]">
+              {metadata.title}
+            </h1>
             {metadata.excerpt && (
               <p className="mb-4 text-muted-foreground text-xl">{metadata.excerpt}</p>
             )}
-            <div className="flex items-center text-muted-foreground text-sm">
+            <div className="flex flex-wrap items-center gap-y-1 text-muted-foreground text-sm">
               {metadata.author && <span className="mr-4">By {metadata.author}</span>}
               <time dateTime={metadata.publishedAt}>{formattedDate}</time>
               {metadata.readingTime && (
@@ -107,7 +110,10 @@ function WritingPost() {
             )}
           </motion.header>
           <motion.div {...sectionMotion(0.12)}>
-            <Markdown className="prose prose-invert max-w-none" content={metadata.content} />
+            <Markdown
+              className="prose prose-invert max-w-none [overflow-wrap:anywhere]"
+              content={metadata.content}
+            />
           </motion.div>
         </article>
       </div>

@@ -1,8 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { endOfWeek, startOfDay, subDays } from "date-fns";
 import { ChevronRight } from "lucide-react";
-import { Link } from "@tanstack/react-router";
 import { motion, useReducedMotion, type Transition } from "framer-motion";
 import { z } from "zod";
 import { Contributions } from "@/components/contributions";
@@ -80,6 +79,25 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
+const shortMonth = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function formatMonth(value: string) {
+  return value === "Present" ? value : shortMonth.format(new Date(value));
+}
+
+function TimelineDetails({ dates, location }: { dates: string; location: string }) {
+  return (
+    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs leading-5 text-muted-foreground sm:flex-col sm:text-right sm:text-sm">
+      <span className="sm:text-foreground">{dates}</span>
+      <span>{location}</span>
+    </div>
+  );
+}
+
 function HomePage() {
   const { contributions } = Route.useLoaderData();
   const reduceMotion = useReducedMotion() ?? false;
@@ -95,12 +113,12 @@ function HomePage() {
     <motion.main {...pageMotion}>
       {/* Intro Section */}
       <motion.div
-        className="flex items-center gap-6 border-y border-dashed p-8"
+        className="page-inset flex items-center gap-4 border-y border-dashed py-7 sm:gap-6 sm:py-8"
         {...sectionMotion(0.04)}
       >
         <motion.img
-          alt="Avatar"
-          className="size-20 shrink-0 rounded-full object-cover"
+          alt=""
+          className="size-16 shrink-0 rounded-full object-cover sm:size-20"
           height={80}
           src={RESUME.avatar_path}
           width={80}
@@ -108,23 +126,25 @@ function HomePage() {
           whileHover={reduceMotion ? undefined : { scale: 1.02 }}
         />
         <div>
-          <h1 className="page-heading text-4xl md:text-5xl tracking-tight">{RESUME.name}</h1>
-          <p className="mt-1 md:text-lg opacity-80 text-sm">{RESUME.bio.intro}</p>
+          <h1 className="page-title">{RESUME.name}</h1>
+          <p className="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground sm:text-lg">
+            {RESUME.bio.intro}
+          </p>
         </div>
       </motion.div>
 
       {/* GitHub Recent Activity */}
-      <motion.div className="p-8" {...sectionMotion(0.08)}>
-        <h2 className="text-lg">Recent GitHub Activity</h2>
+      <motion.div className="page-inset py-8" {...sectionMotion(0.08)}>
+        <h2 className="section-title">Recent GitHub Activity</h2>
         <div className="mt-4">
           <Contributions data={contributions} />
         </div>
       </motion.div>
 
       {/* About Me Section */}
-      <motion.div className="border-t border-dashed p-8" {...sectionMotion(0.12)}>
-        <h2 className="text-lg">About Me</h2>
-        <div className="mt-2.5 space-y-3.5 opacity-80">
+      <motion.div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.12)}>
+        <h2 className="section-title">About Me</h2>
+        <div className="mt-3 space-y-4 leading-7 text-foreground/90">
           <p>
             I&apos;m passionate about creating things that teach me something new or solve problems
             that matter. Coding feels like a kind of magic to me, the way an idea can turn into
@@ -155,16 +175,16 @@ function HomePage() {
       </motion.div>
 
       {/* Publications Section */}
-      <motion.div className="border-t border-dashed p-8" {...sectionMotion(0.16)}>
-        <h2 className="text-lg">Publications</h2>
+      <motion.div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.16)}>
+        <h2 className="section-title">Publications</h2>
         <div className="mt-4 space-y-6">
           {RESUME.publications.map((publication, index) => (
             <motion.article
-              className="grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5"
+              className="grid items-start gap-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5"
               key={publication.title}
               {...itemMotion(0.2 + index * 0.04)}
             >
-              <div className="w-40 overflow-hidden rounded-md border bg-muted sm:w-auto">
+              <div className="w-32 overflow-hidden rounded-md border bg-muted sm:w-auto">
                 <img
                   alt=""
                   aria-hidden="true"
@@ -221,47 +241,33 @@ function HomePage() {
       </motion.div>
 
       {/* Experience Section */}
-      <motion.div className="border-t border-dashed p-8" {...sectionMotion(0.2)}>
-        <h2 className="text-xl">Experience</h2>
-        <div className="mt-2.5 space-y-4">
+      <motion.div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.2)}>
+        <h2 className="section-title">Experience</h2>
+        <div className="mt-5 space-y-6">
           {RESUME.experience.map((experience, index) => (
             <motion.div
               key={`${experience.company}-${experience.role}-${experience.start_date}`}
               {...itemMotion(0.24 + index * 0.04)}
             >
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3.5">
-                  <Link
-                    className="flex size-10 flex-shrink-0 items-center justify-center rounded-md border bg-background p-2.5 shadow-sm"
-                    to={experience.company_website}
-                    target="_blank"
-                  >
-                    <div className="flex size-10 flex-shrink-0 items-center justify-center rounded-md border bg-background p-2.5 shadow-sm">
-                      <div className="flex h-full w-full items-center justify-center [&>svg]:h-full [&>svg]:w-full [&>svg]:object-contain">
-                        {experience.icon}
-                      </div>
-                    </div>
-                  </Link>
+              <div className="flex items-start gap-3.5">
+                <a
+                  aria-label={experience.company}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border/50 p-2.5 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:h-full [&>svg]:max-w-full"
+                  href={experience.company_website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {experience.icon}
+                </a>
+                <div className="grid flex-1 gap-x-5 gap-y-1 sm:grid-cols-[1fr_auto]">
                   <div>
                     <h3>{experience.company}</h3>
-                    <p className="mt-0.5 text-muted-foreground text-sm">{experience.role}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{experience.role}</p>
                   </div>
-                </div>
-                <div className="text-right text-sm">
-                  <p>
-                    {new Date(`${experience.start_date}T00:00:00`).toLocaleDateString("en-US", {
-                      month: "short",
-                      year: "numeric",
-                    })}{" "}
-                    -{" "}
-                    {experience.end_date === "Present"
-                      ? "Present"
-                      : new Date(`${experience.end_date}T00:00:00`).toLocaleDateString("en-US", {
-                          month: "short",
-                          year: "numeric",
-                        })}
-                  </p>
-                  <p className="mt-0.5 text-muted-foreground">{experience.location}</p>
+                  <TimelineDetails
+                    dates={`${formatMonth(experience.start_date)} – ${formatMonth(experience.end_date)}`}
+                    location={experience.location}
+                  />
                 </div>
               </div>
             </motion.div>
@@ -270,26 +276,22 @@ function HomePage() {
       </motion.div>
 
       {/* Education Section */}
-      <motion.div className="border-t border-dashed p-8" {...sectionMotion(0.24)}>
-        <h2 className="text-xl">Education</h2>
-        <div className="mt-2.5 space-y-4">
+      <motion.div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.24)}>
+        <h2 className="section-title">Education</h2>
+        <div className="mt-5 space-y-6">
           {RESUME.education.map((education, index) => (
             <motion.div key={education.institution} {...itemMotion(0.28 + index * 0.04)}>
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3.5">
-                  <div>
-                    <h3>{education.institution}</h3>
-                    <p className="mt-0.5 text-muted-foreground text-sm">
-                      {education.degree}, {education.major}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right text-sm">
-                  <p>
-                    {education.start_year} - {education.end_year}
+              <div className="grid gap-x-5 gap-y-1 sm:grid-cols-[1fr_auto]">
+                <div>
+                  <h3>{education.institution}</h3>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {education.degree}, {education.major}
                   </p>
-                  <p className="mt-0.5 text-muted-foreground">{education.location}</p>
                 </div>
+                <TimelineDetails
+                  dates={`${education.start_year} – ${education.end_year}`}
+                  location={education.location}
+                />
               </div>
             </motion.div>
           ))}
@@ -297,12 +299,12 @@ function HomePage() {
       </motion.div>
 
       {/* Projects Section */}
-      <motion.div className="border-t border-dashed px-8 pt-8" {...sectionMotion(0.28)}>
-        <h2 className="text-xl">Projects</h2>
-        <p className="mt-2.5 mb-6 opacity-80">
+      <motion.div className="page-inset border-t border-dashed pt-8" {...sectionMotion(0.28)}>
+        <h2 className="section-title">Projects</h2>
+        <p className="mt-3 mb-6 text-muted-foreground">
           Here are some of my notable projects that showcase my skills and interests:
         </p>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           {RESUME.projects.slice(0, 4).map((project, index) => (
             <motion.div key={project.name} {...itemMotion(0.32 + index * 0.04)}>
               <ProjectCard project={project} />

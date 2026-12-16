@@ -130,13 +130,11 @@ function GearPage() {
 
   return (
     <motion.main
-      className="border-t border-dashed px-6 pt-8 sm:px-8"
+      className="page-inset border-t border-dashed pt-8"
       {...enterMotion({ reduceMotion, y: 12, duration: 0.32 })}
     >
       <motion.header {...enterMotion({ reduceMotion, y: 10, delay: 0.04 })}>
-        <h1 className="page-heading font-medium text-4xl tracking-tight sm:text-5xl">
-          Things I use
-        </h1>
+        <h1 className="page-title">Things I use</h1>
         <p className="mt-2 max-w-xl text-muted-foreground">
           Objects that help me remember, make, move, and occasionally switch off.
         </p>

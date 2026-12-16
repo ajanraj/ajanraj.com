@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion, useReducedMotion, type Transition } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 import { enterMotion } from "@/components/motion/enter";
 import { allPosts } from "content-collections";
 
@@ -23,7 +24,10 @@ const sortedPosts: PostMetadata[] = allPosts
 function formatDate(dateString: string) {
   const date = new Date(dateString);
   return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -61,72 +65,47 @@ function WritingPage() {
   const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
   const sectionMotion = (delay = 0) => enterMotion({ reduceMotion, y: 10, duration: 0.28, delay });
   const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
-  const hoverTransition: Transition = {
-    duration: reduceMotion ? 0 : 0.15,
-    ease: [0.25, 0.1, 0.25, 1],
-  };
 
   return (
-    <motion.main className="border-t border-dashed px-8 pt-8" {...pageMotion}>
+    <motion.main className="page-inset border-t border-dashed pt-8" {...pageMotion}>
       <motion.div {...sectionMotion(0.04)}>
-        <h1 className="page-heading font-medium text-3xl md:text-5xl tracking-tight">Writing</h1>
+        <h1 className="page-title">Writing</h1>
         <p className="mt-2 text-muted-foreground">Some of my notes and thoughts.</p>
       </motion.div>
-      <motion.table className="mt-8 w-full" {...sectionMotion(0.08)}>
-        <thead>
-          <tr className="border-border border-b">
-            <th className="w-16 px-0 py-2 text-left font-normal text-muted-foreground/65 text-sm">
-              date
-            </th>
-            <th className="md:w-1/3 px-6 py-2 text-left font-normal text-muted-foreground/65 text-sm">
-              title
-            </th>
-            <th className="hidden w-2/3 px-4 py-2 text-left font-normal text-muted-foreground/65 text-sm md:table-cell">
-              summary
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {posts.map((post, index) => (
-            <motion.tr
-              className="group hover:bg-muted/50"
-              key={post.slug}
-              {...itemMotion(0.12 + index * 0.03)}
-              animate="rest"
-              initial="rest"
-              whileHover="hover"
+      <ul className="mt-8 divide-y divide-border/40 border-y border-border/40">
+        {posts.map((post, index) => (
+          <motion.li key={post.slug} {...itemMotion(0.12 + index * 0.03)}>
+            <Link
+              aria-labelledby={post.slug}
+              className="group grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-2 rounded-sm py-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:grid-cols-[7rem_1fr_auto] sm:gap-x-5 sm:py-6"
+              params={{ slug: post.slug }}
+              to="/writing/$slug"
             >
-              <td className="whitespace-nowrap p-0 font-mono text-muted-foreground text-sm">
-                <Link to="/writing/$slug" params={{ slug: post.slug }} className="block px-0 py-3">
-                  {formatDate(post.publishedAt)}
-                </Link>
-              </td>
-              <td className="p-0">
-                <Link className="block px-6 py-3" params={{ slug: post.slug }} to="/writing/$slug">
-                  <motion.span
-                    className="line-clamp-1"
-                    transition={hoverTransition}
-                    variants={{ rest: { x: 0 }, hover: { x: 4 } }}
-                  >
-                    {post.title}
-                  </motion.span>
-                </Link>
-              </td>
-              <td className="hidden p-0 text-muted-foreground text-sm md:table-cell">
-                <Link className="block px-4 py-3" params={{ slug: post.slug }} to="/writing/$slug">
-                  <motion.span
-                    className="line-clamp-1"
-                    transition={hoverTransition}
-                    variants={{ rest: { x: 0 }, hover: { x: 4 } }}
-                  >
-                    {post.summary}
-                  </motion.span>
-                </Link>
-              </td>
-            </motion.tr>
-          ))}
-        </tbody>
-      </motion.table>
+              <time
+                className="font-mono text-xs text-muted-foreground sm:mt-2"
+                dateTime={post.publishedAt}
+              >
+                {formatDate(post.publishedAt)}
+              </time>
+              <div className="col-span-2 sm:col-span-1">
+                <h2
+                  className="page-heading text-balance text-[1.625rem] leading-tight group-hover:text-primary group-focus-visible:text-primary motion-safe:transition-colors"
+                  id={post.slug}
+                >
+                  {post.title}
+                </h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  {post.summary}
+                </p>
+              </div>
+              <ArrowRight
+                aria-hidden="true"
+                className="col-start-2 row-start-1 size-4 text-muted-foreground group-hover:text-primary motion-safe:transition-transform motion-safe:group-hover:translate-x-1 sm:col-start-3 sm:mt-2"
+              />
+            </Link>
+          </motion.li>
+        ))}
+      </ul>
     </motion.main>
   );
 }

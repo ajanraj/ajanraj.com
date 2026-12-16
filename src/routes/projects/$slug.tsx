@@ -1,4 +1,4 @@
-import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -47,17 +47,15 @@ function ProjectPage() {
   const sectionMotion = (delay = 0) => enterMotion({ reduceMotion, y: 10, duration: 0.28, delay });
 
   return (
-    <motion.main className="border-t border-dashed px-8 pt-8" {...pageMotion}>
+    <motion.main className="page-inset border-t border-dashed pt-8" {...pageMotion}>
       <motion.div className="mb-8" {...sectionMotion(0.04)}>
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="page-heading font-medium text-3xl md:text-5xl tracking-tight">
-              {project.name}
-            </h1>
-            <p className="mt-2 text-lg text-muted-foreground">{project.description}</p>
-          </div>
-          <Badge variant="secondary">{project.year}</Badge>
+        <div className="flex items-baseline justify-between gap-4">
+          <h1 className="page-title">{project.name}</h1>
+          <time className="font-mono text-sm text-muted-foreground">{project.year}</time>
         </div>
+        <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
+          {project.description}
+        </p>
 
         <div className="mt-6 flex flex-wrap gap-2">
           {project.stack.map((tech) => (
@@ -67,21 +65,21 @@ function ProjectPage() {
           ))}
         </div>
 
-        <div className="mt-6 flex gap-4">
+        <div className="mt-6 flex flex-wrap gap-3">
           {project.githubUrl && (
-            <Button asChild variant="outline">
-              <Link to={project.githubUrl} target="_blank">
-                <GitHubIcon className="mr-2 h-4 w-4" />
+            <Button asChild className="h-11 grow px-3 sm:grow-0 sm:px-4" variant="outline">
+              <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
+                <GitHubIcon className="size-4" />
                 View Source
-              </Link>
+              </a>
             </Button>
           )}
           {project.liveUrl && (
-            <Button asChild>
-              <Link to={project.liveUrl} target="_blank">
-                <ExternalLink className="mr-2 h-4 w-4" />
+            <Button asChild className="h-11 grow px-3 sm:grow-0 sm:px-4">
+              <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="size-4" />
                 Live Demo
-              </Link>
+              </a>
             </Button>
           )}
         </div>

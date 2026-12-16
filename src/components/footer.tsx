@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { motion, useReducedMotion, type Transition } from "framer-motion";
+import { Mail } from "lucide-react";
 import { Button } from "./ui/button";
 
 export default function Footer() {
@@ -9,8 +10,8 @@ export default function Footer() {
     ease: [0.25, 0.1, 0.25, 1],
   };
   return (
-    <footer className="mt-8 flex items-center justify-between border-t border-dashed px-8 py-6 text-sm">
-      <div className="flex items-center gap-3">
+    <footer className="page-inset mt-8 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-dashed py-6 text-sm">
+      <div className="flex items-center gap-2 sm:gap-3">
         <p>Ajan Raj</p>
         <span aria-hidden="true" className="text-muted-foreground">
           ·
@@ -19,8 +20,13 @@ export default function Footer() {
           Gear
         </Link>
       </div>
-      <div className="flex items-center gap-1">
-        <Button asChild size="sm" variant="ghost">
+      <div className="flex items-center">
+        <Button asChild className="size-10 sm:hidden" size="icon" variant="ghost">
+          <a aria-label="Email" href="mailto:hey@ajanraj.com">
+            <Mail aria-hidden="true" />
+          </a>
+        </Button>
+        <Button asChild className="size-10 sm:size-11" size="icon" variant="ghost">
           <motion.a
             href="https://github.com/ajanraj"
             rel="noopener noreferrer"
@@ -40,7 +46,7 @@ export default function Footer() {
             </svg>
           </motion.a>
         </Button>
-        <Button asChild size="sm" variant="ghost">
+        <Button asChild className="size-10 sm:size-11" size="icon" variant="ghost">
           <motion.a
             href="https://x.com/ajanraj25"
             rel="noopener noreferrer"
@@ -60,7 +66,7 @@ export default function Footer() {
             </svg>
           </motion.a>
         </Button>
-        <Button asChild size="sm" variant="ghost">
+        <Button asChild className="size-10 sm:size-11" size="icon" variant="ghost">
           <motion.a
             href="https://linkedin.com/in/ajanraj"
             rel="noopener noreferrer"

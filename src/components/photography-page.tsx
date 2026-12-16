@@ -14,7 +14,7 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
     retry: false,
   });
   return (
-    <main className="border-t border-dashed px-8 pt-8">
+    <main className="page-inset border-t border-dashed pt-8">
       {(tripId || other) && (
         <Link to="/photos" className="mb-6 inline-block text-sm underline underline-offset-4">
           ← All photographs
@@ -22,7 +22,7 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
       )}
       {isPending || isError ? (
         <>
-          <h1 className="page-heading font-medium text-3xl md:text-5xl tracking-tight">Photos</h1>
+          <h1 className="page-title">Photos</h1>
           {isPending ? (
             <p role="status" className="py-12 text-muted-foreground">
               Loading photographs…
@@ -76,7 +76,7 @@ function PhotoCollection({
   });
   return (
     <>
-      <h1 className="page-heading font-medium text-3xl md:text-5xl tracking-tight">{title}</h1>
+      <h1 className="page-title">{title}</h1>
       {trip && (
         <p className="mt-2 text-sm text-muted-foreground">
           {trip.startDate} – {trip.endDate} · {trip.count}{" "}

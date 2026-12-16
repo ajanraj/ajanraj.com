@@ -4,7 +4,6 @@ import { Image as ImageIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion, useReducedMotion, type Transition } from "framer-motion";
-import { Badge } from "./ui/badge";
 import { cn } from "@/lib/utils";
 
 type Project = {
@@ -39,14 +38,17 @@ export default function ProjectCard({
     : { duration: 0.3, ease: "easeOut" };
   return (
     <Link
-      className={cn("group block h-full cursor-pointer", className)}
+      className={cn(
+        "group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+        className,
+      )}
       to="/projects/$slug"
       params={{ slug: project.slug }}
       style={style}
     >
       <motion.div
         animate="rest"
-        className="h-full rounded-xl border bg-card p-4 shadow-sm transition-colors hover:bg-muted/50"
+        className="h-full rounded-xl border border-border/40 bg-card p-3.5 shadow-sm transition-colors hover:border-border"
         initial="rest"
         transition={hoverTransition}
         variants={{
@@ -55,14 +57,7 @@ export default function ProjectCard({
         }}
         whileHover="hover"
       >
-        <motion.div
-          className="aspect-[40/21] w-full overflow-hidden rounded-lg"
-          transition={hoverTransition}
-          variants={{
-            rest: { filter: "brightness(0.65)" },
-            hover: { filter: "brightness(1)" },
-          }}
-        >
+        <div className="aspect-[40/21] w-full overflow-hidden rounded-lg">
           {project.imagePath ? (
             <motion.img
               alt={`${project.name} screenshot`}
@@ -74,26 +69,28 @@ export default function ProjectCard({
               transition={imageTransition}
               variants={{
                 rest: { scale: 1 },
-                hover: { scale: 1.03 },
+                hover: { scale: reduceMotion ? 1 : 1.03 },
               }}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-muted">
               <motion.div
                 transition={hoverTransition}
-                variants={{ rest: { scale: 1 }, hover: { scale: 1.05 } }}
+                variants={{ rest: { scale: 1 }, hover: { scale: reduceMotion ? 1 : 1.05 } }}
               >
                 <ImageIcon className="h-10 w-10 text-muted-foreground" />
               </motion.div>
             </div>
           )}
-        </motion.div>
-        <div>
-          <div className="mt-4 flex items-center justify-between">
-            <h3 className="text-lg">{project.name}</h3>
-            <Badge variant="secondary">{project.year}</Badge>
+        </div>
+        <div className="px-1 pb-1">
+          <div className="mt-4 flex items-baseline justify-between gap-3">
+            <h3 className="page-heading text-[1.625rem] leading-tight">{project.name}</h3>
+            <time className="font-mono text-xs text-muted-foreground">{project.year}</time>
           </div>
-          <p className="mt-2 flex-grow text-muted-foreground text-sm">{project.description}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            {project.description}
+          </p>
         </div>
       </motion.div>
     </Link>
