@@ -40,16 +40,16 @@ function ProjectsPage() {
   const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
 
   return (
-    <motion.main className="border-t border-dashed px-8 pt-8" {...pageMotion}>
+    <motion.main className="page-inset border-t border-dashed pt-8" {...pageMotion}>
       <motion.div {...sectionMotion(0.04)}>
-        <h1 className="page-heading font-medium text-3xl md:text-5xl tracking-tight">Projects</h1>
+        <h1 className="page-title">Projects</h1>
         <p className="mt-2 text-muted-foreground">
           A collection of projects I've built throughout my journey as a developer and hobbyist.
         </p>
       </motion.div>
 
       {/* Projects Grid */}
-      <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
         {RESUME.projects.map((project, index) => (
           <motion.div key={project.slug} {...itemMotion(0.1 + index * 0.04)}>
             <ProjectCard project={project} />
@@ -67,7 +67,7 @@ function ProjectsPage() {
 
       {/* Other projects section */}
       <motion.div className="mt-16" {...sectionMotion(0.22)}>
-        <h2 className="mb-4 font-medium text-2xl tracking-tight">More Projects</h2>
+        <h2 className="section-title mb-4">More Projects</h2>
         <p className="mb-6 opacity-80">
           Additional smaller projects and experiments can be found on my{" "}
           <a

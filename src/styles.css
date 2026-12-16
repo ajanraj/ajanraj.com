@@ -198,8 +198,28 @@
   font-family: var(--font-heading);
 }
 
+@layer components {
+  .page-inset {
+    @apply px-2 sm:px-8;
+    overflow-wrap: anywhere;
+  }
+  .page-title {
+    @apply font-heading text-[2.625rem] leading-[1.05] tracking-tight sm:text-5xl;
+  }
+  .section-title {
+    @apply font-heading text-[1.625rem] leading-tight sm:text-3xl;
+  }
+}
+
 html {
-  scroll-behavior: smooth;
+  /* Leave focused links and fragment targets clear of the floating navigation. */
+  scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 /* Photography expands independently of the site's reading column. */

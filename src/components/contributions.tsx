@@ -12,6 +12,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { format, parseISO } from "date-fns";
 import { motion, useReducedMotion, type Transition } from "framer-motion";
+import { ArrowLeftRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ContributionsProps = {
@@ -20,17 +21,30 @@ type ContributionsProps = {
 
 export const Contributions = ({ data }: ContributionsProps) => {
   const reduceMotion = useReducedMotion() ?? false;
-  const years = data.map(({ date }) => date.slice(0, 4)).sort();
-  const firstYear = years[0];
-  const lastYear = years.at(-1);
-  const yearRange = firstYear === lastYear ? firstYear : `${firstYear}-${lastYear}`;
+  const first = data.at(0);
+  const last = data.at(-1);
+  const range =
+    first && last
+      ? `${format(parseISO(first.date), "MMM yyyy")} – ${format(parseISO(last.date), "MMM yyyy")}`
+      : "";
   const tooltipTransition: Transition = reduceMotion
     ? { duration: 0 }
     : { duration: 0.15, ease: "easeOut" };
 
   return (
-    <ContributionGraph className="w-full" data={data}>
-      <ContributionGraphCalendar className="w-full [&>svg]:h-auto [&>svg]:w-full">
+    <ContributionGraph className="@container w-full" data={data}>
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>{range}</span>
+        <span aria-hidden="true" className="flex items-center gap-1.5 @min-[38rem]:hidden">
+          <ArrowLeftRight className="size-3.5" /> Scroll
+        </span>
+      </div>
+      <ContributionGraphCalendar
+        aria-label={`GitHub contributions, ${range}`}
+        className="w-full rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring @max-[38rem]:pl-4 @max-[38rem]:not-focus-visible:[mask-image:linear-gradient(to_right,transparent,black_1rem)] [&>svg]:h-auto [&>svg]:w-full [&>svg]:min-w-[38rem]"
+        role="region"
+        tabIndex={0}
+      >
         {({ activity, dayIndex, weekIndex }) => {
           const block = (
             <ContributionGraphBlock
@@ -41,7 +55,7 @@ export const Contributions = ({ data }: ContributionsProps) => {
                 'data-[level="2"]:fill-primary/40 dark:data-[level="2"]:fill-primary/50',
                 'data-[level="3"]:fill-primary/65 dark:data-[level="3"]:fill-primary/70',
                 'data-[level="4"]:fill-secondary/80 dark:data-[level="4"]:fill-secondary/70',
-                "[transform-box:fill-box] [transform-origin:center] transition-transform duration-150 ease-out hover:scale-[1.2]",
+                "[transform-box:fill-box] [transform-origin:center] motion-safe:transition-transform duration-150 ease-out motion-safe:hover:scale-[1.2]",
               )}
               dayIndex={dayIndex}
               weekIndex={weekIndex}
@@ -62,11 +76,11 @@ export const Contributions = ({ data }: ContributionsProps) => {
           );
         }}
       </ContributionGraphCalendar>
-      <ContributionGraphFooter>
+      <ContributionGraphFooter className="items-center justify-between gap-x-4 gap-y-2 text-xs sm:text-sm">
         <ContributionGraphTotalCount>
-          {({ totalCount }) => `${totalCount} activities in ${yearRange}`}
+          {({ totalCount }) => `${totalCount.toLocaleString("en-US")} contributions`}
         </ContributionGraphTotalCount>
-        <ContributionGraphLegend>
+        <ContributionGraphLegend className="ml-0">
           {({ level }) => (
             <motion.div
               animate="rest"
