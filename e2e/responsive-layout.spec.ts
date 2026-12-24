@@ -67,6 +67,19 @@ for (const width of [320, 640, 1280]) {
   });
 }
 
+test("the tilted gear pictures stay within a phone screen", async ({ page }) => {
+  await page.goto("/gear");
+  // They are straight and unscaled until the page is interactive. This is the most enlarged one.
+  await expect(page.getByRole("img", { name: "Polar H10" })).toHaveAttribute(
+    "style",
+    /scale\(1\.2\) rotate\(5deg\)/,
+  );
+  for (const width of [320, 390, 639]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expectPageToFit(page);
+  }
+});
+
 test("the narrow activity chart has an unobscured keyboard focus ring and can scroll", async ({
   page,
 }) => {

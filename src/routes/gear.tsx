@@ -67,7 +67,8 @@ function ProductCutout({ item, reduceMotion, delay }: ProductCutoutProps) {
         rel={item.affiliate ? "noopener noreferrer sponsored" : "noopener noreferrer"}
         target="_blank"
       >
-        <div className="flex aspect-square items-center justify-center p-3 sm:p-5">
+        {/* On a phone the column is nearly as wide as the screen, so leave room to tilt and enlarge. */}
+        <div className="flex aspect-square items-center justify-center p-[11%] sm:p-5">
           <motion.img
             alt={item.name}
             animate={{ rotate: reduceMotion ? 0 : item.rotation, scale }}
