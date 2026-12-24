@@ -34,6 +34,8 @@ export function PhotoImage({
           decoding="async"
           onLoad={() => setStatus("loaded")}
           onError={() => setStatus("error")}
+          // Hotlink protection rejects other origins, including localhost, but allows no referrer.
+          referrerPolicy="no-referrer"
           src={full ? photo.fullSize : photo.thumbnail}
         />
       )}
