@@ -14,7 +14,7 @@ export const knownTripName = (id?: string) => trips.find((trip) => trip.id === i
 /** A block exactly as large as the text it stands for. */
 export function TextSkeleton({ children }: { children: string }) {
   return (
-    <Skeleton aria-hidden="true" className="w-fit bg-primary/20 text-transparent">
+    <Skeleton aria-hidden="true" className="w-fit bg-primary/20 text-transparent text-shadow-none">
       {children}
     </Skeleton>
   );
