@@ -118,6 +118,7 @@ export async function getPhotoResponse(
           original: `https://photos.ajanraj.com/${path}`,
           thumbnail: `https://photos.ajanraj.com/cdn-cgi/image/width=800,quality=90,format=auto/${path}`,
           fullSize: `https://photos.ajanraj.com/cdn-cgi/image/width=1600,quality=95,format=auto/${path}`,
+          zoom: `https://photos.ajanraj.com/cdn-cgi/image/width=4000,quality=85,format=auto/${path}`,
           lastModified: object.uploaded?.toISOString(),
           size: object.size,
           trip: editorial.photos[object.key]?.trip,

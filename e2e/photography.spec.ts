@@ -195,6 +195,73 @@ test("touch swipe, single photos, empty trips, retry and reduced motion", async 
   await context.close();
 });
 
+test("zoom enlarges, pans, loads the larger file on demand and resets", async ({ browser }) => {
+  const zoomRequests: string[] = [];
+  const watch = (page: Page) =>
+    page.on("request", (request) => {
+      if (request.url().includes("width=4000")) zoomRequests.push(request.url());
+    });
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(desktop);
+  await fixture(desktop);
+  await desktop.goto("http://127.0.0.1:3029/photos/trips/journey");
+  await desktop.getByRole("button", { name: "Open Composition 1 in A quiet journey" }).click();
+  const viewer = desktop.getByRole("dialog");
+  const frame = viewer.locator(".photo-viewer-image");
+  const photo = viewer.getByRole("img", { name: "Composition 1" });
+  await expect(photo).toHaveClass("opacity-100");
+  const scroll = () => frame.evaluate((element) => [element.scrollLeft, element.scrollTop]);
+  const fitted = (await frame.boundingBox())!;
+  expect(zoomRequests).toEqual([]);
+
+  // Clicking near the top centres there, and dragging moves without zooming back out.
+  await desktop.mouse.click(fitted.x + fitted.width / 2, fitted.y + fitted.height * 0.4);
+  await expect(viewer.getByRole("button", { name: "Zoom out" })).toBeVisible();
+  expect((await photo.boundingBox())!.height).toBeGreaterThan(fitted.height * 1.9);
+  await expect.poll(() => zoomRequests.length).toBe(1);
+  const [, top] = await scroll();
+  await desktop.mouse.move(700, 450);
+  await desktop.mouse.down();
+  await desktop.mouse.move(700, 380, { steps: 4 });
+  await desktop.mouse.up();
+  expect((await scroll())[1]).toBeCloseTo(top + 70, 0);
+  await desktop.keyboard.press("ArrowDown");
+  await expect.poll(async () => (await scroll())[1]).toBeGreaterThan(top + 100);
+  await expect(viewer).toContainText("1 / 8");
+  await desktop.mouse.click(700, 450);
+  await expect(viewer.getByRole("button", { name: "Zoom in" })).toBeVisible();
+
+  // Moving to another photo starts it fitted to the screen.
+  await viewer.getByRole("button", { name: "Zoom in" }).click();
+  await viewer.getByRole("button", { name: "Next photo" }).click();
+  await expect(viewer).toContainText("2 / 8");
+  await expect(viewer.getByRole("button", { name: "Zoom in" })).toBeVisible();
+  await viewer.getByRole("button", { name: "Previous photo" }).click();
+  await expect(viewer).toContainText("1 / 8");
+  await expect(viewer.getByRole("button", { name: "Zoom in" })).toBeVisible();
+  await desktop.close();
+
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 812 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const phone = await context.newPage();
+  await fixture(phone);
+  await phone.goto("http://127.0.0.1:3029/photos/trips/journey");
+  await phone.getByRole("button", { name: "Open Composition 1 in A quiet journey" }).tap();
+  const touchPhoto = phone.getByRole("dialog").getByRole("img", { name: "Composition 1" });
+  await expect(touchPhoto).toHaveClass("opacity-100");
+  await phone.touchscreen.tap(187, 400);
+  await expect(phone.getByRole("button", { name: "Zoom in" })).toBeVisible();
+  // A pause, so this tap and the next pair are not read as one double tap.
+  await phone.waitForTimeout(400);
+  await phone.touchscreen.tap(187, 400);
+  await phone.touchscreen.tap(187, 400);
+  await expect(phone.getByRole("button", { name: "Zoom out" })).toBeVisible();
+  await context.close();
+});
+
 test("rotation restores focus to the same photo after rows regroup", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await fixture(page);
