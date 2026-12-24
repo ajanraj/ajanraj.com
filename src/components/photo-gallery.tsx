@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Photo } from "@/lib/photography/types";
@@ -76,16 +76,71 @@ function photoRows(photos: Photo[], width: number) {
   return rows;
 }
 
-export function PhotoGallery({ photos, name }: { photos: Photo[]; name: string }) {
+/** Opens photos in the full-screen viewer and returns focus to the button that opened it. */
+function usePhotoViewer(photos: Photo[], name: string) {
   const [activeName, setActiveName] = useState<string | null>(null);
-  const container = useRef<HTMLDivElement>(null);
   const triggers = useRef(new Map<string, HTMLButtonElement>());
   const origin = useRef<string | null>(null);
   const restoreFocus = useCallback(() => {
     if (origin.current) triggers.current.get(origin.current)?.focus({ preventScroll: true });
   }, []);
-  const [width, setWidth] = useState(0);
   const activeIndex = photos.findIndex((photo) => photo.name === activeName);
+
+  const triggerProps = (photo: Photo): ComponentProps<"button"> => ({
+    type: "button",
+    "aria-label": `Open ${photo.alt} in ${name}`,
+    ref: (element) => {
+      if (element) triggers.current.set(photo.name, element);
+      return () => {
+        triggers.current.delete(photo.name);
+      };
+    },
+    onClick: () => {
+      origin.current = photo.name;
+      setActiveName(photo.name);
+    },
+  });
+  const viewer = activeIndex >= 0 && (
+    <PhotoViewer
+      restoreFocus={restoreFocus}
+      photos={photos}
+      name={name}
+      activeIndex={activeIndex}
+      onClose={() => setActiveName(null)}
+      onMove={(direction) =>
+        setActiveName(photos[(activeIndex + direction + photos.length) % photos.length].name)
+      }
+    />
+  );
+  return { triggerProps, viewer };
+}
+
+/** Photos shown per trip on the index: one large lead and eight smaller tiles. */
+export const PREVIEW_COUNT = 9;
+
+/** The first few photos of a trip. The viewer still moves through all of them. */
+export function PhotoPreview({ photos, name }: { photos: Photo[]; name: string }) {
+  const { triggerProps, viewer } = usePhotoViewer(photos, name);
+  return (
+    <>
+      <div
+        className={cn("photo-preview", photos.length >= PREVIEW_COUNT && "photo-preview-featured")}
+      >
+        {photos.slice(0, PREVIEW_COUNT).map((photo) => (
+          <button key={photo.name} className="photo-trigger photo-tile" {...triggerProps(photo)}>
+            <PhotoImage photo={photo} cover />
+          </button>
+        ))}
+      </div>
+      {viewer}
+    </>
+  );
+}
+
+export function PhotoGallery({ photos, name }: { photos: Photo[]; name: string }) {
+  const container = useRef<HTMLDivElement>(null);
+  const { triggerProps, viewer } = usePhotoViewer(photos, name);
+  const [width, setWidth] = useState(0);
   useEffect(() => {
     const element = container.current;
     if (!element) return;
@@ -108,25 +163,14 @@ export function PhotoGallery({ photos, name }: { photos: Photo[]; name: string }
             {row.map(({ photo, width: imageWidth, height }) => (
               <button
                 key={photo.name}
-                type="button"
                 className="photo-trigger"
-                ref={(element) => {
-                  if (element) triggers.current.set(photo.name, element);
-                  return () => {
-                    triggers.current.delete(photo.name);
-                  };
-                }}
                 style={{
                   width: imageWidth || "100%",
                   aspectRatio: height
                     ? `${imageWidth} / ${height}`
                     : `${photo.width || 4} / ${photo.height || 3}`,
                 }}
-                onClick={() => {
-                  origin.current = photo.name;
-                  setActiveName(photo.name);
-                }}
-                aria-label={`Open ${photo.alt} in ${name}`}
+                {...triggerProps(photo)}
               >
                 <PhotoImage photo={photo} />
               </button>
@@ -134,18 +178,7 @@ export function PhotoGallery({ photos, name }: { photos: Photo[]; name: string }
           </div>
         ))}
       </div>
-      {activeIndex >= 0 && (
-        <PhotoViewer
-          restoreFocus={restoreFocus}
-          photos={photos}
-          name={name}
-          activeIndex={activeIndex}
-          onClose={() => setActiveName(null)}
-          onMove={(direction) =>
-            setActiveName(photos[(activeIndex + direction + photos.length) % photos.length].name)
-          }
-        />
-      )}
+      {viewer}
     </>
   );
 }

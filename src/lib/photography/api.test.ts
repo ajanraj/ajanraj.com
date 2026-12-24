@@ -86,6 +86,28 @@ it("assembles trips, curated order, covers, counts and independent cameras", asy
   expect(body.warnings).toEqual([expect.stringContaining("missing.jpg")]);
 });
 
+it("lists undated trips after dated ones, in their written order", async () => {
+  const response = await getPhotoResponse(
+    { kind: "r2", bucket: { list: async () => ({ objects: [], truncated: false }) } },
+    {
+      trips: [
+        { id: "wales", name: "Wales" },
+        { id: "old", name: "Old", startDate: "2024-01-01", endDate: "2024-01-02" },
+        { id: "bath", name: "Bath" },
+        { id: "new", name: "New", startDate: "2026-01-01", endDate: "2026-01-02" },
+      ],
+      photos: {},
+    },
+  );
+  const body = await response.json();
+  expect(body.trips.map((trip: { id: string }) => trip.id)).toEqual([
+    "new",
+    "old",
+    "wales",
+    "bath",
+  ]);
+});
+
 it("reports invalid editorial entries with a recovery action", async () => {
   const response = await getPhotoResponse(
     { kind: "r2", bucket: { list: async () => ({ objects: [], truncated: false }) } },

@@ -128,7 +128,12 @@ export async function getPhotoResponse(
       });
     const names = new Set(photos.map((photo) => photo.name));
     const trips = [...editorial.trips]
-      .sort((a, b) => compare(b.startDate, a.startDate) || compare(a.id, b.id))
+      .sort((a, b) =>
+        a.startDate && b.startDate
+          ? compare(b.startDate, a.startDate) || compare(a.id, b.id)
+          : // Undated trips follow dated ones, in the order they are listed.
+            Number(!a.startDate) - Number(!b.startDate),
+      )
       .map((trip) => {
         const members = photos
           .filter((photo) => photo.trip === trip.id)

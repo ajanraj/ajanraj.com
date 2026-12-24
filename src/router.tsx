@@ -11,9 +11,9 @@ export const getRouter = () => {
 
   const router = createRouter({
     routeTree,
-    scrollRestoration: ({ location }) => location.pathname === "/photos",
-    getScrollRestorationKey: (location) =>
-      location.pathname === "/photos" ? "/photos" : (location.state.__TSR_key ?? location.href),
+    scrollRestoration: true,
+    // Override the site's smooth scrolling, so new pages open at the top without gliding there.
+    scrollRestorationBehavior: "instant",
     context: { ...rqContext },
     defaultPreload: "intent",
     Wrap: (props: { children: React.ReactNode }) => {

@@ -28,8 +28,14 @@ async function fixture(page: Page, options: { fail?: boolean; empty?: boolean } 
     },
     {
       trips: [
-        { id: "journey", name: "A quiet journey", startDate: "2026-01-01", endDate: "2026-01-08" },
-        { id: "one", name: "One afternoon", startDate: "2025-01-01", endDate: "2025-01-01" },
+        {
+          id: "journey",
+          name: "A quiet journey",
+          startDate: "2026-01-01",
+          endDate: "2026-01-08",
+          horizon: { photo: "0.jpg", y: 0.3, x: 0.5 },
+        },
+        { id: "one", name: "One afternoon", horizon: { photo: "8.jpg", y: 0.7, x: 0.5 } },
         { id: "empty", name: "An empty trip", startDate: "2024-01-01", endDate: "2024-01-01" },
       ],
       photos: Object.fromEntries(
@@ -82,7 +88,7 @@ test("keyboard journey loops, updates cameras, traps focus and restores the orig
 }) => {
   await fixture(page);
   await page.goto("/photos");
-  await page.getByRole("link", { name: /A quiet journey/ }).click();
+  await page.getByRole("link", { name: "8 photos from A quiet journey" }).click();
   const trigger = page.getByRole("button", { name: "Open Composition 1 in A quiet journey" });
   await trigger.focus();
   const scroll = await page.evaluate(() => scrollY);
@@ -107,7 +113,7 @@ test("keyboard journey loops, updates cameras, traps focus and restores the orig
   await expect(trigger).toBeFocused();
   expect(await page.evaluate(() => scrollY)).toBe(scroll);
   await page.getByRole("link", { name: "← All photographs" }).click();
-  await expect(page.getByRole("link", { name: /One afternoon/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "1 photo from One afternoon" })).toBeVisible();
 });
 
 for (const width of [375, 768, 1440]) {
@@ -154,7 +160,7 @@ test("touch swipe, single photos, empty trips, retry and reduced motion", async 
   await page.goto("http://127.0.0.1:3029/photos");
   await expect(page.getByRole("alert")).toContainText("Photographs could not be loaded.");
   await page.getByRole("button", { name: "Retry" }).click();
-  await page.getByRole("link", { name: /A quiet journey/ }).click();
+  await page.getByRole("link", { name: "8 photos from A quiet journey" }).click();
   await page.getByRole("button", { name: "Open Composition 1 in A quiet journey" }).tap();
   const viewer = page.getByRole("dialog");
   expect(await viewer.evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
@@ -180,7 +186,7 @@ test("touch swipe, single photos, empty trips, retry and reduced motion", async 
   await expect(page.getByText("No photographs here yet.")).toBeVisible();
   await page.goto("http://127.0.0.1:3029/photos/other");
   await page.getByRole("button", { name: /^Open Composition/ }).tap();
-  await expect(viewer).toContainText("Other photographs · 1 / 1");
+  await expect(viewer).toContainText("Elsewhere · 1 / 1");
   await expect(viewer).toContainText("Camera: Not specified");
   await context.close();
 });
@@ -196,26 +202,37 @@ test("rotation restores focus to the same photo after rows regroup", async ({ pa
   await expect(trigger).toBeFocused();
 });
 
-test("trip covers keep their labels below two desktop columns and one mobile column", async ({
-  page,
-}) => {
+test("the trip strip lines up every horizon and jumps to each trip", async ({ page }) => {
   await fixture(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/photos");
-  const first = page.getByRole("link", { name: /A quiet journey/ });
-  const second = page.getByRole("link", { name: /One afternoon/ });
-  await expect(first).toBeVisible();
-  await expect(second).toBeVisible();
-  expect((await first.boundingBox())!.y).toBe((await second.boundingBox())!.y);
-  const image = await first.getByRole("img").boundingBox();
-  const label = await first.getByRole("heading").boundingBox();
-  expect(label!.y).toBeGreaterThanOrEqual(image!.y + image!.height);
+  const strip = page.getByRole("navigation", { name: "Trips" });
+  const horizon = async (name: string, y: number) => {
+    const box = (await strip.getByRole("link", { name }).locator("img").boundingBox())!;
+    return box.y + box.height * y;
+  };
+  await expect(strip.getByRole("link")).toHaveCount(2);
+  expect(await horizon("A quiet journey", 0.3)).toBeCloseTo(await horizon("One afternoon", 0.7), 0);
+
+  for (let visit = 0; visit < 2; visit++) {
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await strip.getByRole("link", { name: "One afternoon" }).click();
+    await expect(page.getByRole("heading", { name: "One afternoon" })).toBeInViewport();
+  }
+  await expect(page.getByRole("heading", { name: "Elsewhere" })).toBeVisible();
+
+  // Trips open at the top, the way back returns to the same trip, and its link works directly.
+  const section = page.locator("#one");
+  await page.getByRole("link", { name: "1 photo from One afternoon" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("One afternoon");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.getByRole("link", { name: "← All photographs" }).click();
+  await expect(section.getByRole("heading")).toBeInViewport();
+  await page.reload();
+  await expect(section.getByRole("heading")).toBeInViewport();
   await page.screenshot({ path: "test-results/trip-index-desktop.png", fullPage: true });
+
   await page.setViewportSize({ width: 375, height: 812 });
-  expect((await second.boundingBox())!.y).toBeGreaterThan((await first.boundingBox())!.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: "test-results/trip-index-mobile.png", fullPage: true });
-  await first.click();
-  await page.getByRole("button", { name: "Open Composition 1 in A quiet journey" }).click();
-  await expect(page.getByRole("dialog").getByRole("img")).toBeVisible();
-  await page.screenshot({ path: "test-results/viewer-mobile.png" });
 });

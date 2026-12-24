@@ -1,10 +1,12 @@
-import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Link, type LinkProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { PhotoGallery, PhotoImage } from "./photo-gallery";
-import type { PhotoInventory } from "@/lib/photography/types";
+import { PhotoGallery, PhotoPreview, PREVIEW_COUNT } from "./photo-gallery";
+import { cn } from "@/lib/utils";
+import type { Photo, PhotoInventory } from "@/lib/photography/types";
 
 export function PhotographyPage({ tripId, other = false }: { tripId?: string; other?: boolean }) {
+  const index = !tripId && !other;
   // UTC, so the server and browser agree on the year.
   const [year] = useState(() => new Date().getUTCFullYear());
   const { data, isPending, isError, refetch } = useQuery({
@@ -16,36 +18,44 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
     },
     retry: false,
   });
+  // On a direct visit the trips arrive after the router has already tried to find the linked one.
+  const [loadedLate] = useState(isPending);
   return (
-    <main className="page-inset border-t border-dashed pt-8">
+    <main className={cn("page-inset pt-8", !index && "border-t border-dashed")}>
       {(tripId || other) && (
-        <Link to="/photos" className="mb-6 inline-block text-sm underline underline-offset-4">
+        <Link
+          to="/photos"
+          hash={tripId ?? OTHER_ID}
+          className="mb-6 inline-block text-sm underline underline-offset-4"
+        >
           ← All photographs
         </Link>
       )}
-      {isPending || isError ? (
-        <>
-          <h1 className="page-title">Photos</h1>
-          {isPending ? (
-            <p role="status" className="py-12 text-muted-foreground">
-              Loading photographs…
-            </p>
-          ) : (
-            <div className="mt-8" role="alert">
-              <p>Photographs could not be loaded.</p>
-              <button
-                className="mt-4 underline underline-offset-4"
-                type="button"
-                onClick={() => void refetch()}
-              >
-                Retry
-              </button>
-            </div>
-          )}
-        </>
-      ) : (
-        <PhotoCollection data={data} tripId={tripId} other={other} />
-      )}
+      <div className={index ? "photography-wide" : undefined}>
+        {isPending || isError ? (
+          <>
+            <IndexTitle />
+            {isPending ? (
+              <p role="status" className="py-12 text-muted-foreground">
+                Loading photographs…
+              </p>
+            ) : (
+              <div className="mt-8" role="alert">
+                <p>Photographs could not be loaded.</p>
+                <button
+                  className="mt-4 underline underline-offset-4"
+                  type="button"
+                  onClick={() => void refetch()}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <PhotoCollection data={data} tripId={tripId} other={other} loadedLate={loadedLate} />
+        )}
+      </div>
       <Link
         to="/gear"
         className="mt-8 inline-block text-xs text-muted-foreground underline underline-offset-4"
@@ -64,26 +74,37 @@ function PhotoCollection({
   data,
   tripId,
   other,
+  loadedLate,
 }: {
   data: PhotoInventory;
   tripId?: string;
   other: boolean;
+  loadedLate: boolean;
 }) {
   const trip = data.trips.find((item) => item.id === tripId);
-  const index = !tripId && !other;
-  const title = tripId ? (trip?.name ?? "Trip not found") : other ? "Other photographs" : "Photos";
-  const byName = new Map(data.photos.map((photo) => [photo.name, photo]));
-  const photos = (trip?.photoNames ?? data.unorganized).flatMap((name) => {
-    const photo = byName.get(name);
-    return photo ? [photo] : [];
-  });
+  const findPhotos = photoFinder(data);
+  if (!tripId && !other) {
+    return (
+      <>
+        <IndexTitle />
+        {data.trips.some((item) => item.count > 0) ? (
+          <TripIndex data={data} scrollToHash={loadedLate} />
+        ) : (
+          <div className="mt-10">
+            <PhotoGallery photos={findPhotos(data.unorganized)} name="Photos" />
+          </div>
+        )}
+      </>
+    );
+  }
+  const title = other ? OTHER_PHOTOS : (trip?.name ?? "Trip not found");
   return (
     <>
       <h1 className="page-title">{title}</h1>
       {trip && (
         <p className="mt-2 text-sm text-muted-foreground">
-          {trip.startDate} – {trip.endDate} · {trip.count}{" "}
-          {trip.count === 1 ? "photograph" : "photographs"}
+          {trip.startDate && trip.endDate && `${trip.startDate} – ${trip.endDate} · `}
+          {photoCount(trip.count)}
         </p>
       )}
       {trip?.introduction && (
@@ -92,13 +113,11 @@ function PhotoCollection({
       <div className="photography-wide mt-10">
         {tripId && !trip ? (
           <p>This trip does not exist. Choose a trip from All photographs.</p>
-        ) : index && data.trips.length > 0 ? (
-          <TripIndex data={data} />
         ) : (
           <PhotoGallery
             key={tripId ?? "other"}
-            photos={photos}
-            name={trip?.name ?? "Other photographs"}
+            photos={findPhotos(trip?.photoNames ?? data.unorganized)}
+            name={title}
           />
         )}
       </div>
@@ -106,41 +125,137 @@ function PhotoCollection({
   );
 }
 
-function TripIndex({ data }: { data: PhotoInventory }) {
+const OTHER_PHOTOS = "Elsewhere";
+const OTHER_ID = "elsewhere";
+
+const photoCount = (count: number) => `${count} ${count === 1 ? "photo" : "photos"}`;
+
+/** Looks photos up by name, skipping any that are no longer in storage. */
+function photoFinder(data: PhotoInventory) {
   const byName = new Map(data.photos.map((photo) => [photo.name, photo]));
+  return (names: string[]) =>
+    names.flatMap((name) => {
+      const photo = byName.get(name);
+      return photo ? [photo] : [];
+    });
+}
+
+function IndexTitle() {
+  return <h1 className="page-title sm:text-6xl lg:text-7xl">Photos</h1>;
+}
+
+function TripIndex({ data, scrollToHash }: { data: PhotoInventory; scrollToHash: boolean }) {
+  useEffect(() => {
+    if (scrollToHash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, [scrollToHash]);
+  const findPhotos = photoFinder(data);
+  const trips = data.trips.filter((trip) => trip.count > 0);
   return (
-    <>
-      <div className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2">
-        {data.trips.flatMap((item) => {
-          if (item.count === 0) return [];
-          const cover = item.cover ? byName.get(item.cover) : undefined;
-          return (
-            <Link
-              key={item.id}
-              to="/photos/trips/$tripId"
-              params={{ tripId: item.id }}
-              className="trip-cover block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
-            >
-              {cover && <PhotoImage photo={cover} key={cover.name} cover />}
-              <h2 className="page-heading mt-3 text-2xl">{item.name}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {item.startDate} – {item.endDate}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {item.count} {item.count === 1 ? "photograph" : "photographs"}
-              </p>
-            </Link>
-          );
-        })}
-      </div>
+    <div className="trip-index">
+      <TripHorizon trips={trips} findPhotos={findPhotos} />
+      {trips.map((trip) => {
+        const names = trip.cover
+          ? [trip.cover, ...trip.photoNames.filter((name) => name !== trip.cover)]
+          : trip.photoNames;
+        return (
+          <TripSection
+            key={trip.id}
+            id={trip.id}
+            name={trip.name}
+            photos={findPhotos(names)}
+            link={{ to: "/photos/trips/$tripId", params: { tripId: trip.id } }}
+          />
+        );
+      })}
       {data.unorganized.length > 0 && (
-        <Link to="/photos/other" className="mt-10 block underline underline-offset-4">
-          Other photographs · {data.unorganized.length}
+        <TripSection
+          id={OTHER_ID}
+          name={OTHER_PHOTOS}
+          photos={findPhotos(data.unorganized)}
+          link={{ to: "/photos/other" }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** One photo per trip, each shifted so every horizon falls on the same line. */
+function TripHorizon({
+  trips,
+  findPhotos,
+}: {
+  trips: PhotoInventory["trips"];
+  findPhotos: (names: string[]) => Photo[];
+}) {
+  const slices = trips.flatMap((trip) => {
+    const [chosen] = trip.horizon ? findPhotos([trip.horizon.photo]) : [];
+    if (trip.horizon && chosen)
+      return [{ trip, photo: chosen, x: trip.horizon.x, y: trip.horizon.y }];
+    const [cover] = trip.cover ? findPhotos([trip.cover]) : [];
+    return cover ? [{ trip, photo: cover, x: 0.5, y: 0.5 }] : [];
+  });
+  const lowest = Math.max(...slices.map((slice) => slice.y));
+  return (
+    <nav aria-label="Trips" className="trip-horizon">
+      {slices.map(({ trip, photo, x, y }) => {
+        const shift: CSSProperties & { "--shift": number } = { "--shift": lowest - y };
+        return (
+          <Link
+            key={trip.id}
+            to="/photos"
+            hash={trip.id}
+            activeOptions={{ includeHash: true }}
+            // Choosing the current trip again would restore the old scroll position, not jump to it.
+            onClick={(event) => {
+              if (window.location.hash !== `#${trip.id}`) return;
+              event.preventDefault();
+              document.getElementById(trip.id)?.scrollIntoView();
+            }}
+            className="trip-slice"
+            style={shift}
+          >
+            <span className="trip-slice-photo">
+              <img
+                alt=""
+                decoding="async"
+                referrerPolicy="no-referrer"
+                src={photo.thumbnail}
+                style={{ objectPosition: `${x * 100}%` }}
+              />
+            </span>
+            <span className="trip-slice-name">{trip.name}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function TripSection({
+  id,
+  name,
+  photos,
+  link,
+}: {
+  id: string;
+  name: string;
+  photos: Photo[];
+  link: Pick<LinkProps, "to" | "params">;
+}) {
+  const label = `${photos.length > PREVIEW_COUNT ? "All " : ""}${photoCount(photos.length)}`;
+  return (
+    <section id={id} className="trip-section">
+      <div className="mb-3.5 flex items-baseline justify-between gap-4">
+        <h2 className="font-heading text-3xl leading-none sm:text-[2.75rem]">{name}</h2>
+        <Link
+          {...link}
+          aria-label={`${label} from ${name}`}
+          className="shrink-0 py-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          {label}
         </Link>
-      )}
-      {data.photos.length === 0 && (
-        <p className="py-12 text-muted-foreground">No photographs yet.</p>
-      )}
-    </>
+      </div>
+      <PhotoPreview photos={photos} name={name} />
+    </section>
   );
 }
