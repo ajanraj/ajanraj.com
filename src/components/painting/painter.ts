@@ -1,4 +1,5 @@
 import { SPAN, type Subject } from "./subject";
+import { supportsWebGL2Painting, WebGLPaintingRenderer, type GpuViewParams } from "./webgl-painter";
 
 /**
  * Paints a photo as a picture that never dries.
@@ -8,11 +9,20 @@ import { SPAN, type Subject } from "./subject";
  * scene is brushed across the old one from left to right. Things too quick for a brush (rain, snow,
  * birds, stars) are drawn afresh each frame on a second canvas in front, but only where the scene they
  * belong to is painted: it never rains on bare canvas.
+ *
+ * The graphics card does the painting (webgl-painter.ts). Without a suitable one, the same picture is
+ * painted here with Canvas 2D, so a change to how a scene looks has to be made in both.
  */
 export const LIGHTS = ["day", "golden", "night"] as const;
 export const WEATHERS = ["clear", "mist", "rain", "snow"] as const;
 export type Light = (typeof LIGHTS)[number];
 export type Weather = (typeof WEATHERS)[number];
+
+const LIGHT_CODE = { day: 0, golden: 1, night: 2 } as const satisfies Record<Light, number>;
+const WEATHER_CODE = { clear: 0, mist: 1, rain: 2, snow: 3 } as const satisfies Record<
+  Weather,
+  number
+>;
 
 export interface Scene {
   subject: Subject;
@@ -56,6 +66,8 @@ const STRIP_SPAN = 96;
 const MOST_SQUEEZE = 2.2;
 /** The canvas size the stroke counts were tuned on. */
 const TUNED_AREA = 728 * 455;
+/** Caps how many reduced-motion steps can queue per idle slice so slow GPUs stay responsive. */
+const MAX_ADVANCE_STEPS_PER_SLICE = 32;
 
 const clamp = (value: number, low = 0, high = 1) =>
   value < low ? low : value > high ? high : value;
@@ -78,7 +90,7 @@ function noise(x: number, y: number) {
 
 type Ground = "sky" | "water" | "land";
 
-/** What the brush sees at a point. One is reused for every look, as there are thousands a frame. */
+/** What the brush sees at a point (Canvas 2D fallback). Reused across calls to avoid allocations. */
 class Look {
   r = 0;
   g = 0;
@@ -100,12 +112,40 @@ class Look {
   }
 }
 
+function toGpuView(view: View): GpuViewParams {
+  return {
+    subject: view.subject,
+    lightCode: LIGHT_CODE[view.light],
+    weatherCode: WEATHER_CODE[view.weather],
+    zoomX: view.zoomX,
+    zoomY: view.zoomY,
+    left: view.left,
+    top: view.top,
+    sunX: view.sunX,
+    sunY: view.sunY,
+  };
+}
+
+/** Stochastic rounding so fractional stroke counts keep the exact expected density across frames. */
+function roundStrokes(expected: number): number {
+  const whole = Math.floor(expected);
+  return whole + (Math.random() < expected - whole ? 1 : 0);
+}
+
 export class Painter {
-  private readonly paint: CanvasRenderingContext2D;
-  private readonly air: CanvasRenderingContext2D;
+  private readonly gpu: WebGLPaintingRenderer | null;
+  private readonly paint2d: CanvasRenderingContext2D | null;
+  private readonly air2d: CanvasRenderingContext2D | null;
   private readonly look = new Look();
+
+  // Pre-allocated typed arrays for batched WebGL2 air primitives (zero per-frame allocations)
+  private readonly airLines = new Float32Array(300 * 8);
+  private readonly airDiscs = new Float32Array(512 * 8);
+  private readonly airCurves = new Float32Array(16 * 8);
+
   private width = 0;
   private height = 0;
+  private ratio = 1.25;
   /** The size of a stroke, by the size of the canvas. */
   private unit = 1;
   private scene: Scene | null = null;
@@ -125,36 +165,62 @@ export class Painter {
   private running = false;
 
   constructor(
-    paint: CanvasRenderingContext2D,
-    air: CanvasRenderingContext2D,
+    paintCanvas: HTMLCanvasElement,
+    airCanvas: HTMLCanvasElement,
     private framing: Framing,
   ) {
-    this.paint = paint;
-    this.air = air;
+    let gpu: WebGLPaintingRenderer | null = null;
+    if (supportsWebGL2Painting()) {
+      try {
+        gpu = new WebGLPaintingRenderer(paintCanvas, airCanvas, () => {
+          this.painted = 0;
+          if (this.scene) this.show(this.scene);
+        });
+      } catch {
+        gpu = null;
+      }
+    }
+    this.gpu = gpu;
+    if (gpu) {
+      this.paint2d = null;
+      this.air2d = null;
+    } else {
+      this.paint2d = paintCanvas.getContext("2d");
+      this.air2d = airCanvas.getContext("2d");
+    }
   }
 
   /** Fits the canvases to their box. The old picture is stretched over until fresh paint heals it. */
   resize(width: number, height: number, framing: Framing) {
     this.framing = framing;
     if (width === this.width && height === this.height) return;
-    const { canvas } = this.paint;
-    const old = document.createElement("canvas");
-    old.width = canvas.width;
-    old.height = canvas.height;
-    if (this.width) old.getContext("2d")?.drawImage(canvas, 0, 0);
     // Strokes are soft, so a very large canvas gains nothing from every last pixel.
     const ratio = Math.min(width > 1000 ? 1.5 : 2, Math.max(1.25, window.devicePixelRatio));
-    for (const context of [this.paint, this.air]) {
-      context.canvas.width = Math.round(width * ratio);
-      context.canvas.height = Math.round(height * ratio);
+    const backingWidth = Math.round(width * ratio);
+    const backingHeight = Math.round(height * ratio);
+
+    if (this.gpu) {
+      this.gpu.resize(backingWidth, backingHeight);
+    } else if (this.paint2d && this.air2d) {
+      const { canvas } = this.paint2d;
+      const old = document.createElement("canvas");
+      old.width = canvas.width;
+      old.height = canvas.height;
+      if (this.width) old.getContext("2d")?.drawImage(canvas, 0, 0);
+      for (const context of [this.paint2d, this.air2d]) {
+        context.canvas.width = backingWidth;
+        context.canvas.height = backingHeight;
+      }
+      if (this.width) this.paint2d.drawImage(old, 0, 0, canvas.width, canvas.height);
+      for (const context of [this.paint2d, this.air2d]) {
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.lineCap = "round";
+      }
     }
-    if (this.width) this.paint.drawImage(old, 0, 0, canvas.width, canvas.height);
-    for (const context of [this.paint, this.air]) {
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      context.lineCap = "round";
-    }
+
     this.width = width;
     this.height = height;
+    this.ratio = ratio;
     this.unit = framing.strip ? 0.8 : clamp(Math.sqrt(width * height) / 620, 0.72, 1.6);
     if (this.scene) this.show(this.scene);
   }
@@ -164,6 +230,7 @@ export class Painter {
     // Without a size yet, it is shown as soon as there is one.
     if (!this.width || !this.height) return;
     const { subject } = scene;
+    if (this.gpu) this.gpu.prepareSubject(subject);
     const zoomX = Math.max(this.width / SPAN, this.height / subject.place.height);
     const squeeze = this.framing.strip
       ? clamp((zoomX * STRIP_SPAN) / this.height, 1, MOST_SQUEEZE)
@@ -198,10 +265,20 @@ export class Painter {
     cancelAnimationFrame(this.frame);
   }
 
+  /** Releases graphics contexts and animation handles when the component unmounts. */
+  dispose() {
+    this.stop();
+    this.gpu?.dispose();
+  }
+
   /** Paints for a while without showing motion. Call until `finished`, for a still picture. */
   advance(milliseconds: number) {
     const until = performance.now() + milliseconds;
-    while (performance.now() < until && !this.finished) this.step(8);
+    let steps = 0;
+    while (performance.now() < until && !this.finished && steps < MAX_ADVANCE_STEPS_PER_SLICE) {
+      this.step(8);
+      steps++;
+    }
     this.drawAir(0);
   }
 
@@ -260,32 +337,301 @@ export class Painter {
     const { progress, front, covered } = this.sweep;
     this.painted = Math.max(this.painted, covered / width);
 
+    if (this.gpu) {
+      const sweepCount = progress < 1.44 ? Math.ceil(190 * pace) + 6 : 0;
+      const rate = (age < SETTLED_SECONDS ? mix(330, 130, smooth(2, 6, age)) : 90) * pace;
+      const fillLoops = Math.ceil(rate);
+      const sharpenLoops =
+        covered > 0 ? Math.floor(fillLoops / 5) * 2 + Math.min(2, fillLoops % 5) : 0;
+
+      const curMaxX = clamp(covered, 0, width);
+      const curFrac = curMaxX / width;
+      const curFillCount = roundStrokes(fillLoops * curFrac);
+
+      const frameSeed = (Math.random() * 0x100000000) >>> 0;
+      this.gpu.paintStrokes(
+        toGpuView(current),
+        this.time,
+        this.unit,
+        width,
+        height,
+        this.ratio,
+        front,
+        covered,
+        0,
+        curMaxX,
+        sweepCount,
+        curFillCount,
+        sharpenLoops,
+        frameSeed,
+      );
+
+      // Ahead of the sweep the old picture is still kept alive, as far as there is one.
+      if (previous && curMaxX < this.painted * width) {
+        const prevMinX = curMaxX;
+        const prevMaxX = Math.min(this.painted * width, width);
+        const prevFrac = (prevMaxX - prevMinX) / width;
+        const prevFillCount = roundStrokes(fillLoops * prevFrac);
+        if (prevFillCount > 0) {
+          this.gpu.paintStrokes(
+            toGpuView(previous),
+            this.time,
+            this.unit,
+            width,
+            height,
+            this.ratio,
+            front,
+            covered,
+            prevMinX,
+            prevMaxX,
+            0,
+            prevFillCount,
+            0,
+            (frameSeed ^ 0x517cc1b7) >>> 0,
+          );
+        }
+      }
+      return;
+    }
+
+    // Canvas 2D fallback path
     if (progress < 1.44) {
       const strokes = Math.ceil(190 * pace) + 6;
       for (let i = 0; i < strokes; i++) {
         const x = front - Math.random() ** 1.6 * width * 0.3;
         if (x < -10 || x > width + 10) continue;
         const broad = mix(1.25, 2.7, clamp(1 - (front - x) / (width * 0.24)));
-        this.stroke(current, clamp(x, 0, width), Math.random() * height, broad);
+        this.stroke2d(current, clamp(x, 0, width), Math.random() * height, broad);
       }
     }
     const rate = (age < SETTLED_SECONDS ? mix(330, 130, smooth(2, 6, age)) : 90) * pace;
     for (let i = 0; i < rate; i++) {
       const x = Math.random() * width;
-      // Ahead of the sweep the old picture is still kept alive, as far as there is one.
       const view = x < covered ? current : x < this.painted * width ? previous : null;
-      if (view) this.stroke(view, x, Math.random() * height, 1);
-      if (i % 5 < 2) this.sharpen(current, covered);
+      if (view) this.stroke2d(view, x, Math.random() * height, 1);
+      if (i % 5 < 2) this.sharpen2d(current, covered);
     }
   }
 
+  // ============================================================================
+  // Air layer (WebGL2 batched path + Canvas 2D fallback)
+  // ============================================================================
+
+  private drawAir(seconds: number) {
+    if (this.gpu) {
+      this.drawAirGpu(seconds);
+      return;
+    }
+    this.drawAir2d(seconds);
+  }
+
+  private drawAirGpu(seconds: number) {
+    const { gpu, current, previous, width, height, unit, time } = this;
+    if (!gpu) return;
+    if (!current) {
+      gpu.renderAir({
+        width,
+        height,
+        ratio: this.ratio,
+        lines: this.airLines,
+        lineCount: 0,
+        discs: this.airDiscs,
+        discCount: 0,
+        curves: this.airCurves,
+        curveCount: 0,
+      });
+      return;
+    }
+
+    let lineCount = 0;
+    let discCount = 0;
+    let curveCount = 0;
+
+    // Rain & snow
+    for (const weather of ["rain", "snow"] as const) {
+      if (current.weather !== weather && previous?.weather !== weather) continue;
+      const presence = this.presenceWhere((view) => view.weather === weather);
+      const flakes = this[weather];
+      const count = Math.ceil(140 * Math.min(1.8, (width * height) / TUNED_AREA));
+      while (flakes.length < count) {
+        flakes.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          near: 0.4 + Math.random() * 0.6,
+          phase: Math.random() * 9,
+        });
+      }
+      flakes.length = count;
+      for (const flake of flakes) {
+        const { near } = flake;
+        const p = presence(flake.x);
+        if (weather === "rain") {
+          flake.y += seconds * 620 * near * unit;
+          flake.x -= seconds * 130 * near * unit;
+          if (p > 0.001 && lineCount < 300) {
+            const o = lineCount * 8;
+            this.airLines[o] = flake.x;
+            this.airLines[o + 1] = flake.y;
+            this.airLines[o + 2] = flake.x + 3.6 * near * unit;
+            this.airLines[o + 3] = flake.y - 17 * near * unit;
+            this.airLines[o + 4] = 0.45 * near * unit;
+            this.airLines[o + 5] = p * (0.13 + 0.2 * near);
+            this.airLines[o + 6] = 0;
+            this.airLines[o + 7] = 0;
+            lineCount++;
+          }
+        } else {
+          flake.y += seconds * 42 * near * unit;
+          flake.x += seconds * (14 * Math.sin(time * 0.7 + flake.phase) - 9) * near;
+          if (p > 0.001 && discCount < 512) {
+            const r = (0.8 + 1.7 * near) * unit * 0.8;
+            const o = discCount * 8;
+            this.airDiscs[o] = flake.x;
+            this.airDiscs[o + 1] = flake.y;
+            this.airDiscs[o + 2] = r;
+            this.airDiscs[o + 3] = r;
+            this.airDiscs[o + 4] = 252 / 255;
+            this.airDiscs[o + 5] = 253 / 255;
+            this.airDiscs[o + 6] = 1;
+            this.airDiscs[o + 7] = p * (0.45 + 0.5 * near);
+            discCount++;
+          }
+        }
+        if (flake.y > height + 10) {
+          flake.y = -10;
+          flake.x = Math.random() * (width + 60);
+        }
+        if (flake.x < -10) flake.x = width + 8;
+      }
+    }
+
+    // Stars & sun/moon
+    for (const view of [previous, current]) {
+      if (view?.weather !== "clear") continue;
+      if (view.light === "night") {
+        for (let star = 0; star < 90; star++) {
+          const x = hash(star, 3) * width;
+          const y = hash(star, 7) * height * 0.6;
+          const skyEnds =
+            (view.subject.skylineAt(view.left + x / view.zoomX) - view.top) * view.zoomY;
+          if (y > skyEnds - 24 || Math.hypot(x - view.sunX, y - view.sunY) < 34 * unit) continue;
+          const p = this.presence(view, x);
+          if (p <= 0.001 || discCount >= 512) continue;
+          const twinkle = Math.sin(time * (0.6 + hash(star, 1)) + star) ** 2;
+          const r = (0.5 + hash(star, 9) * 0.9) * unit;
+          const o = discCount * 8;
+          this.airDiscs[o] = x;
+          this.airDiscs[o + 1] = y;
+          this.airDiscs[o + 2] = r;
+          this.airDiscs[o + 3] = r;
+          this.airDiscs[o + 4] = 240 / 255;
+          this.airDiscs[o + 5] = 244 / 255;
+          this.airDiscs[o + 6] = 1;
+          this.airDiscs[o + 7] = p * (0.35 + 0.5 * twinkle);
+          discCount++;
+        }
+      }
+      if (view.light !== "day" && discCount < 512) {
+        const p = this.presence(view, view.sunX);
+        if (p > 0.001) {
+          const radius = (this.framing.strip ? 8 : 14) * unit;
+          const o = discCount * 8;
+          this.airDiscs[o] = view.sunX;
+          this.airDiscs[o + 1] = view.sunY;
+          this.airDiscs[o + 2] = radius * 0.8;
+          this.airDiscs[o + 3] = radius * 1.25;
+          if (view.light === "night") {
+            this.airDiscs[o + 4] = 250 / 255;
+            this.airDiscs[o + 5] = 247 / 255;
+            this.airDiscs[o + 6] = 232 / 255;
+          } else {
+            this.airDiscs[o + 4] = 1;
+            this.airDiscs[o + 5] = 248 / 255;
+            this.airDiscs[o + 6] = 222 / 255;
+          }
+          this.airDiscs[o + 7] = p;
+          discCount++;
+        }
+      }
+    }
+
+    // Birds
+    if (!this.framing.strip) {
+      const presence = this.presenceWhere(
+        (view) => view.weather === "clear" && view.light !== "night",
+      );
+      if (!this.birds.length) {
+        this.birds = Array.from({ length: 4 }, () => ({
+          x: Math.random() * width,
+          y: 0.16 + 0.14 * Math.random(),
+          speed: 16 + 8 * Math.random(),
+          phase: Math.random() * 6,
+          size: 0.7 + Math.random() * 0.5,
+        }));
+      }
+      for (const bird of this.birds) {
+        bird.x = (bird.x + bird.speed * seconds) % (width + 80);
+        const x = bird.x - 40;
+        const p = presence(x);
+        if (p <= 0.001 || curveCount + 2 > 16) continue;
+        const y = height * bird.y + 9 * Math.sin(time * 0.4 + bird.phase);
+        const flap = Math.sin(time * (4 + bird.size) + bird.phase) * 3.4;
+        const wing = 6 * bird.size * unit;
+        const lift = 3 * bird.size;
+        const halfW = 0.675 * unit * bird.size;
+        const alpha = p * 0.75;
+
+        // Left wing
+        let o = curveCount * 8;
+        this.airCurves[o] = x - wing;
+        this.airCurves[o + 1] = y - flap;
+        this.airCurves[o + 2] = x - wing * 0.45;
+        this.airCurves[o + 3] = y - lift;
+        this.airCurves[o + 4] = x;
+        this.airCurves[o + 5] = y;
+        this.airCurves[o + 6] = halfW;
+        this.airCurves[o + 7] = alpha;
+        curveCount++;
+
+        // Right wing
+        o = curveCount * 8;
+        this.airCurves[o] = x;
+        this.airCurves[o + 1] = y;
+        this.airCurves[o + 2] = x + wing * 0.45;
+        this.airCurves[o + 3] = y - lift;
+        this.airCurves[o + 4] = x + wing;
+        this.airCurves[o + 5] = y - flap;
+        this.airCurves[o + 6] = halfW;
+        this.airCurves[o + 7] = alpha;
+        curveCount++;
+      }
+    }
+
+    gpu.renderAir({
+      width,
+      height,
+      ratio: this.ratio,
+      lines: this.airLines,
+      lineCount,
+      discs: this.airDiscs,
+      discCount,
+      curves: this.airCurves,
+      curveCount,
+    });
+  }
+
+  // ============================================================================
+  // Canvas 2D Fallback Engine (used only when WebGL2 is unavailable)
+  // ============================================================================
+
   /** One small stroke somewhere with something to see, so that details survive the broad ones. */
-  private sharpen(view: View, covered: number) {
+  private sharpen2d(view: View, covered: number) {
+    const maps = view.subject.getMaps();
     for (let attempt = 0; attempt < 3; attempt++) {
       const x = Math.random() * this.width;
       const y = Math.random() * this.height;
-      if (x >= covered || view.subject.detail[this.indexAt(view, x, y)] < 0.028) continue;
-      this.stroke(view, x, y, 0.62);
+      if (x >= covered || maps.detail[this.indexAt(view, x, y)] < 0.028) continue;
+      this.stroke2d(view, x, y, 0.62);
       return;
     }
   }
@@ -302,6 +648,7 @@ export class Painter {
     const { look, time } = this;
     const { subject, weather } = view;
     const { place } = subject;
+    const maps = subject.getMaps();
     let u = clamp(view.left + x / view.zoomX, 0, SPAN - 1);
     let v = clamp(view.top + y / view.zoomY, 0, place.height - 1);
     const depth = v;
@@ -312,7 +659,7 @@ export class Painter {
       u > place.tower[0] &&
       u < place.tower[1] &&
       v < place.horizon - 2 &&
-      subject.light[this.indexAt(view, x, y)] > 0.33;
+      maps.light[this.indexAt(view, x, y)] > 0.33;
     const sky = v < skyEnds - 1 || besideTower;
     if (sky) {
       // Clouds drift by reading the sky further along, there and back again at the photo's edges.
@@ -323,7 +670,7 @@ export class Painter {
     } else {
       u = clamp(u + Math.sin(time * 1.3 + v * 0.09 + u * 0.03) * 1.1, 0, SPAN - 1);
     }
-    const source = sky ? subject.sky : subject.pixels;
+    const source = sky ? maps.sky : maps.pixels;
     const column = Math.min(subject.width - 1, (u * subject.scale) | 0);
     const row = Math.min(subject.height - 1, (v * subject.scale) | 0);
     const i = 4 * (row * subject.width + column);
@@ -433,8 +780,18 @@ export class Painter {
   }
 
   /** How far a stroke can run before it would cross into something of another colour. */
-  private reach(view: View, x: number, y: number, dx: number, dy: number, limit: number) {
-    const { r, g, b, ground } = this.see(view, x, y);
+  private reach(
+    view: View,
+    x: number,
+    y: number,
+    dx: number,
+    dy: number,
+    limit: number,
+    r: number,
+    g: number,
+    b: number,
+    ground: Ground,
+  ) {
     let clear = 0;
     for (let part = 1; part <= 4; part++) {
       const look = this.see(view, x + (dx * part) / 4, y + (dy * part) / 4);
@@ -445,13 +802,16 @@ export class Painter {
     return clear;
   }
 
-  /** One stroke of a dry brush: a bundle of ragged bristle lines. */
-  private stroke(view: View, x: number, y: number, broad: number) {
-    const { paint, unit, time } = this;
+  /** One stroke of a dry brush: a bundle of ragged bristle lines (Canvas 2D fallback). */
+  private stroke2d(view: View, x: number, y: number, broad: number) {
+    const paint = this.paint2d;
+    if (!paint) return;
+    const { unit, time } = this;
     const { subject } = view;
+    const maps = subject.getMaps();
     const i = this.indexAt(view, x, y);
     const { r, g, b, ground } = this.see(view, x, y);
-    const calm = 1 - clamp(subject.detail[i] * 13);
+    const calm = 1 - clamp(maps.detail[i] * 13);
     const u = view.left + x / view.zoomX;
     const loose = noise(u * 0.03, (view.top + y / view.zoomY) * 0.03) - 0.5;
 
@@ -475,10 +835,10 @@ export class Painter {
       // Along whatever is there; where nothing leads the brush, loosely, swaying with the wind.
       const free = loose * 1.6 + (Math.random() < 0.5 ? 0 : 0.5);
       const along = Math.atan2(
-        Math.sin(subject.angle[i]) * view.zoomY,
-        Math.cos(subject.angle[i]) * view.zoomX,
+        Math.sin(maps.angle[i]) * view.zoomY,
+        Math.cos(maps.angle[i]) * view.zoomX,
       );
-      angle = mix(free, along, subject.grain[i]) + Math.sin(time * 1.1 + u * 0.05) * 0.14;
+      angle = mix(free, along, maps.grain[i]) + Math.sin(time * 1.1 + u * 0.05) * 0.14;
       limit = 75;
     }
     if (broad > 1.5) limit = 264;
@@ -489,8 +849,8 @@ export class Painter {
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const half = length / 2;
-    const ahead = half * this.reach(view, x, y, cos * half, sin * half, limit);
-    const behind = half * this.reach(view, x, y, -cos * half, -sin * half, limit);
+    const ahead = half * this.reach(view, x, y, cos * half, sin * half, limit, r, g, b, ground);
+    const behind = half * this.reach(view, x, y, -cos * half, -sin * half, limit, r, g, b, ground);
     if (ahead + behind < length * 0.3) size *= 0.62;
 
     const tone = (Math.random() - 0.5) * (ground === "sky" ? 11 : 18);
@@ -520,23 +880,27 @@ export class Painter {
     paint.globalAlpha = 1;
   }
 
-  private drawAir(seconds: number) {
-    const { air, current, previous, width, height } = this;
+  private drawAir2d(seconds: number) {
+    const air = this.air2d;
+    if (!air) return;
+    const { current, previous, width, height } = this;
     air.clearRect(0, 0, width, height);
     if (!current) return;
-    this.drawFalling("rain", seconds);
-    this.drawFalling("snow", seconds);
+    this.drawFalling2d("rain", seconds);
+    this.drawFalling2d("snow", seconds);
     for (const view of [previous, current]) {
       if (view?.weather !== "clear") continue;
-      if (view.light === "night") this.drawStars(view);
-      if (view.light !== "day") this.drawSun(view);
+      if (view.light === "night") this.drawStars2d(view);
+      if (view.light !== "day") this.drawSun2d(view);
     }
-    if (!this.framing.strip) this.drawBirds(seconds);
+    if (!this.framing.strip) this.drawBirds2d(seconds);
     air.globalAlpha = 1;
   }
 
-  private drawFalling(weather: "rain" | "snow", seconds: number) {
-    const { air, current, previous, width, height, unit, time } = this;
+  private drawFalling2d(weather: "rain" | "snow", seconds: number) {
+    const air = this.air2d;
+    if (!air) return;
+    const { current, previous, width, height, unit, time } = this;
     if (current?.weather !== weather && previous?.weather !== weather) return;
     const presence = this.presenceWhere((view) => view.weather === weather);
     const flakes = this[weather];
@@ -577,8 +941,10 @@ export class Painter {
     }
   }
 
-  private drawStars(view: View) {
-    const { air, width, height, unit, time } = this;
+  private drawStars2d(view: View) {
+    const air = this.air2d;
+    if (!air) return;
+    const { width, height, unit, time } = this;
     for (let star = 0; star < 90; star++) {
       const x = hash(star, 3) * width;
       const y = hash(star, 7) * height * 0.6;
@@ -593,8 +959,10 @@ export class Painter {
     }
   }
 
-  private drawSun(view: View) {
-    const { air, unit } = this;
+  private drawSun2d(view: View) {
+    const air = this.air2d;
+    if (!air) return;
+    const { unit } = this;
     const radius = (this.framing.strip ? 8 : 14) * unit;
     const colour = view.light === "night" ? "250,247,232" : "255,248,222";
     const disc = air.createRadialGradient(
@@ -614,8 +982,10 @@ export class Painter {
     air.fill();
   }
 
-  private drawBirds(seconds: number) {
-    const { air, width, height, unit, time } = this;
+  private drawBirds2d(seconds: number) {
+    const air = this.air2d;
+    if (!air) return;
+    const { width, height, unit, time } = this;
     const presence = this.presenceWhere(
       (view) => view.weather === "clear" && view.light !== "night",
     );

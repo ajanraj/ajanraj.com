@@ -44,13 +44,25 @@ export function Painting({
   const { light, weather } = useSceneSettings();
   const still = useReducedMotion();
 
+  // Create and tear down the Painter once with the mounted canvases so WebGL contexts never leak.
+  // The resize effect immediately syncs the real framing before any painting occurs.
+  useEffect(() => {
+    const paint = paintLayer.current;
+    const air = airLayer.current;
+    if (!paint || !air) return;
+    const current = new Painter(paint, air, { horizon: 0.5, strip: false });
+    painter.current = current;
+    return () => {
+      current.dispose();
+      painter.current = null;
+    };
+  }, []);
+
   useEffect(() => {
     const element = box.current;
-    const paint = paintLayer.current?.getContext("2d");
-    const air = airLayer.current?.getContext("2d");
-    if (!element || !paint || !air) return;
+    const current = painter.current;
+    if (!element || !current) return;
     const framing = { horizon, strip };
-    const current = (painter.current ??= new Painter(paint, air, framing));
     const fit = () => {
       current.resize(element.clientWidth, element.clientHeight, framing);
       resume.current();

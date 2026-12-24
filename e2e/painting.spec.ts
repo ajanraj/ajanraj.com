@@ -1,4 +1,32 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+declare global {
+  interface WebGL2RenderingContext {
+    /** The browser's own getExtension, kept by `hideExtension`. */
+    browserExtension(name: string): EXT_color_buffer_float | WEBGL_debug_renderer_info | null;
+  }
+}
+
+/** Each engine, and what the browser has to keep quiet about for the painting to choose it. */
+const ENGINES = [
+  { engine: "2d", hidden: "EXT_color_buffer_float" },
+  // Without a name to go by, graphics emulated on the processor pass for a real card.
+  { engine: "webgl2", hidden: "WEBGL_debug_renderer_info" },
+] as const;
+
+async function hideExtension(page: Page, hidden: string) {
+  await page.addInitScript((secret) => {
+    const context = WebGL2RenderingContext.prototype;
+    const own = Object.getOwnPropertyDescriptor(context, "getExtension");
+    if (!own) throw new Error("This browser has no WebGL2");
+    Object.defineProperty(context, "browserExtension", own);
+    Object.defineProperty(context, "getExtension", {
+      value(this: WebGL2RenderingContext, name: string) {
+        return name === secret ? null : this.browserExtension(name);
+      },
+    });
+  }, hidden);
+}
 
 test("the painting at the end of a page can be changed, opened full screen and closed again", async ({
   page,
@@ -22,10 +50,14 @@ test("the painting at the end of a page can be changed, opened full screen and c
         .locator("canvas")
         .first()
         .evaluate((canvas: HTMLCanvasElement) => {
-          const pixels = canvas
-            .getContext("2d")
-            ?.getImageData(0, 0, canvas.width, canvas.height).data;
-          return pixels?.some((value) => value > 0);
+          const scratch = document.createElement("canvas");
+          scratch.width = canvas.width;
+          scratch.height = canvas.height;
+          const ctx = scratch.getContext("2d");
+          if (!ctx || !canvas.width || !canvas.height) return false;
+          ctx.drawImage(canvas, 0, 0);
+          const pixels = ctx.getImageData(0, 0, scratch.width, scratch.height).data;
+          return pixels.some((value) => value > 0);
         }),
     )
     .toBe(true);
@@ -78,41 +110,73 @@ test.describe("on a narrow phone", () => {
   });
 });
 
-test("rain only falls where the picture is already painted", async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem("painting", JSON.stringify({ light: "day", weather: "rain" }));
+for (const { engine, hidden } of ENGINES) {
+  test(`rain only falls where the picture is already painted (${engine})`, async ({ page }) => {
+    await hideExtension(page, hidden);
+    await page.addInitScript(() => {
+      localStorage.setItem("painting", JSON.stringify({ light: "day", weather: "rain" }));
+    });
+    await page.goto("/gear?view=painting");
+    const canvases = page.getByRole("dialog").locator("canvas");
+    await expect(canvases).toHaveCount(2);
+    // The canvas only hands out the kind of context the painting already uses.
+    await expect
+      .poll(() =>
+        canvases.first().evaluate((canvas: HTMLCanvasElement, kind) => {
+          return canvas.width !== 300 && canvas.getContext(kind) !== null;
+        }, engine),
+      )
+      .toBe(true);
+    // Follow the first sweep, looking for rain in columns that have hardly any paint yet.
+    const seen = await canvases.first().evaluate(async (paint: HTMLCanvasElement) => {
+      const air = paint.nextElementSibling;
+      if (!(air instanceof HTMLCanvasElement))
+        throw new Error("The canvas for the rain is missing");
+      const scratch = document.createElement("canvas");
+      const scratchCtx = scratch.getContext("2d", { willReadFrequently: true });
+      if (!scratchCtx) throw new Error("Could not create 2D scratch context");
+      const readCanvas = (canvas: HTMLCanvasElement) => {
+        if (scratch.width !== canvas.width || scratch.height !== canvas.height) {
+          scratch.width = canvas.width;
+          scratch.height = canvas.height;
+        }
+        scratchCtx.clearRect(0, 0, scratch.width, scratch.height);
+        scratchCtx.drawImage(canvas, 0, 0);
+        return scratchCtx.getImageData(0, 0, scratch.width, scratch.height).data;
+      };
+      const covered = (pixels: Uint8ClampedArray, stride: number, x: number, width: number) => {
+        let count = 0;
+        const height = pixels.length / (stride * 4);
+        for (let y = 0; y < height; y++) {
+          const row = (y * stride + x) * 4;
+          for (let dx = 0; dx < width; dx++) {
+            if (pixels[row + dx * 4 + 3] > 8) count++;
+          }
+        }
+        return count / (width * height);
+      };
+      const result = { halfPainted: 0, rainOnBare: 0, rainAtEnd: 0 };
+      const deadline = performance.now() + 20_000;
+      while (performance.now() < deadline) {
+        await new Promise(requestAnimationFrame);
+        if (!paint.width || !paint.height) continue;
+        const paintPixels = readCanvas(paint);
+        const airPixels = readCanvas(air);
+        const width = Math.floor(paint.width / 8);
+        const columns = Array.from({ length: 8 }, (_, i) => ({
+          paint: covered(paintPixels, paint.width, i * width, width),
+          rain: covered(airPixels, air.width, i * width, width),
+        }));
+        const bare = columns.filter((column) => column.paint < 0.5);
+        if (bare.length > 0 && bare.length < 8) result.halfPainted++;
+        result.rainOnBare += bare.filter((column) => column.rain > 0).length;
+        result.rainAtEnd = columns.filter((column) => column.rain > 0).length;
+        if (result.rainAtEnd === 8) break;
+      }
+      return result;
+    });
+    expect(seen.halfPainted).toBeGreaterThan(0);
+    expect(seen.rainOnBare).toBe(0);
+    expect(seen.rainAtEnd).toBe(8);
   });
-  await page.goto("/gear?view=painting");
-  const canvases = page.getByRole("dialog").locator("canvas");
-  await expect(canvases).toHaveCount(2);
-  // Follow the first sweep, looking for rain in columns that have hardly any paint yet.
-  const seen = await canvases.first().evaluate(async (paint: HTMLCanvasElement) => {
-    const air = paint.nextElementSibling;
-    if (!(air instanceof HTMLCanvasElement)) throw new Error("The canvas for the rain is missing");
-    const covered = (canvas: HTMLCanvasElement, x: number, width: number) => {
-      const pixels = canvas.getContext("2d")?.getImageData(x, 0, width, canvas.height).data ?? [];
-      let count = 0;
-      for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 8) count++;
-      return count / (pixels.length / 4);
-    };
-    const result = { halfPainted: 0, rainOnBare: 0, rainAtEnd: 0 };
-    const deadline = performance.now() + 20_000;
-    while (performance.now() < deadline) {
-      await new Promise(requestAnimationFrame);
-      const width = Math.floor(paint.width / 8);
-      const columns = Array.from({ length: 8 }, (_, i) => ({
-        paint: covered(paint, i * width, width),
-        rain: covered(air, i * width, width),
-      }));
-      const bare = columns.filter((column) => column.paint < 0.5);
-      if (bare.length > 0 && bare.length < 8) result.halfPainted++;
-      result.rainOnBare += bare.filter((column) => column.rain > 0).length;
-      result.rainAtEnd = columns.filter((column) => column.rain > 0).length;
-      if (result.rainAtEnd === 8) break;
-    }
-    return result;
-  });
-  expect(seen.halfPainted).toBeGreaterThan(0);
-  expect(seen.rainOnBare).toBe(0);
-  expect(seen.rainAtEnd).toBe(8);
-});
+}
