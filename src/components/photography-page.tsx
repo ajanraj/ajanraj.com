@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import { PhotoGallery, PhotoPreview, PREVIEW_COUNT } from "./photo-gallery";
 import {
   knownTripName,
@@ -9,10 +10,13 @@ import {
   TextSkeleton,
 } from "./photography-skeleton";
 import { Skeleton } from "./ui/skeleton";
+import { enterMotion } from "@/components/motion/enter";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import type { Photo, PhotoInventory } from "@/lib/photography/types";
 
 export function PhotographyPage({ tripId, other = false }: { tripId?: string; other?: boolean }) {
   const index = !tripId && !other;
+  const reduceMotion = useReducedMotion();
   // UTC, so the server and browser agree on the year.
   const [year] = useState(() => new Date().getUTCFullYear());
   const { data, isPending, isError, refetch } = useQuery({
@@ -32,48 +36,53 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
     ? (trip?.name ?? "Trip not found")
     : (knownTripName(tripId) ?? (isError ? "Photos" : <TextSkeleton>Photographs</TextSkeleton>));
   return (
-    <main className="page-inset">
-      {/* In the reading column like every other page. Only the photos below it are wider. */}
-      {index && <h1 className="page-title">Photos</h1>}
-      {!index && (
-        <CollectionHeader
-          tripId={tripId}
-          title={other ? OTHER_PHOTOS : tripTitle}
-          details={
-            trip ? (
-              <p>
-                {trip.startDate && trip.endDate && `${trip.startDate} – ${trip.endDate} · `}
-                {photoCount(trip.count)}
-              </p>
-            ) : (
-              isPending && tripId && <TextSkeleton>10 photos</TextSkeleton>
-            )
-          }
-        />
-      )}
-      <div className={index && !isError ? "photography-wide" : undefined}>
-        {isPending ? (
-          <>
-            <p role="status" className="sr-only">
-              Loading photographs…
-            </p>
-            {index ? <PhotoIndexSkeleton /> : <PhotoCollectionSkeleton />}
-          </>
-        ) : isError ? (
-          <div className="mt-8" role="alert">
-            <p>Photographs could not be loaded.</p>
-            <button
-              className="mt-4 underline underline-offset-4"
-              type="button"
-              onClick={() => void refetch()}
-            >
-              Retry
-            </button>
-          </div>
-        ) : (
-          <PhotoCollection data={data} tripId={tripId} other={other} loadedLate={loadedLate} />
+    <motion.main className="page-inset" {...enterMotion({ reduceMotion, y: 0, duration: 0.32 })}>
+      <motion.div {...enterMotion({ reduceMotion, y: 22, delay: 0.04 })}>
+        {/* In the reading column like every other page. Only the photos below it are wider. */}
+        {index && <h1 className="page-title">Photos</h1>}
+        {!index && (
+          <CollectionHeader
+            tripId={tripId}
+            title={other ? OTHER_PHOTOS : tripTitle}
+            details={
+              trip ? (
+                <p>
+                  {trip.startDate && trip.endDate && `${trip.startDate} – ${trip.endDate} · `}
+                  {photoCount(trip.count)}
+                </p>
+              ) : (
+                isPending && tripId && <TextSkeleton>10 photos</TextSkeleton>
+              )
+            }
+          />
         )}
-      </div>
+      </motion.div>
+      {/* Only fades, because a linked trip has to be in its place when the page scrolls to it. */}
+      <motion.div {...enterMotion({ reduceMotion, y: 0, delay: 0.1 })}>
+        <div className={index && !isError ? "photography-wide" : undefined}>
+          {isPending ? (
+            <>
+              <p role="status" className="sr-only">
+                Loading photographs…
+              </p>
+              {index ? <PhotoIndexSkeleton /> : <PhotoCollectionSkeleton />}
+            </>
+          ) : isError ? (
+            <div className="mt-8" role="alert">
+              <p>Photographs could not be loaded.</p>
+              <button
+                className="mt-4 underline underline-offset-4"
+                type="button"
+                onClick={() => void refetch()}
+              >
+                Retry
+              </button>
+            </div>
+          ) : (
+            <PhotoCollection data={data} tripId={tripId} other={other} loadedLate={loadedLate} />
+          )}
+        </div>
+      </motion.div>
       <Link
         to="/gear"
         className="mt-8 inline-block text-xs text-muted-foreground underline underline-offset-4"
@@ -84,7 +93,7 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
         © {year} Ajan Raj. All photos are my original work and may not be used, reproduced, or
         distributed without permission.
       </p>
-    </main>
+    </motion.main>
   );
 }
 

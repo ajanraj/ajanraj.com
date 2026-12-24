@@ -70,6 +70,9 @@ async function readCanvasCoverage(
   );
 }
 
+/** The full view's own canvas. The canvas of the page is behind it. */
+const FULL_CANVAS = "[aria-hidden='true'] > canvas";
+
 test("the painting at the end of a page can be changed, opened full screen and closed again", async ({
   page,
 }) => {
@@ -86,7 +89,7 @@ test("the painting at the end of a page can be changed, opened full screen and c
   await expect(view.getByLabel("Light")).toHaveValue("night");
 
   // Paint has to arrive: a view opened before it has a size would stay empty.
-  await expect.poll(() => readCanvasCoverage(view.locator("canvas").first())).toBeGreaterThan(0.05);
+  await expect.poll(() => readCanvasCoverage(view.locator(FULL_CANVAS))).toBeGreaterThan(0.05);
 
   await page.keyboard.press("Escape");
   await expect(view).toHaveCount(0);
@@ -102,6 +105,41 @@ test("the painting at the end of a page can be changed, opened full screen and c
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(bar.getByLabel("Place")).toHaveValue("margate");
   await expect(bar.getByLabel("Light")).toHaveValue("night");
+});
+
+test("the full view grows out of the page's painting and always gives its canvas back", async ({
+  page,
+}) => {
+  await page.goto("/writing");
+  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  const view = page.getByRole("dialog");
+  const lent = view.locator("[data-lent] canvas");
+  const onPage = page.locator("body > div:not(dialog *) > [aria-hidden='true'] > canvas");
+  const open = page.getByRole("button", { name: "View full screen" });
+  await open.scrollIntoViewIfNeeded();
+  await expect.poll(() => readCanvasCoverage(onPage), { timeout: 15_000 }).toBeGreaterThan(0.9);
+
+  // Closed while it is still growing.
+  await open.click();
+  await expect(lent).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(view).toHaveCount(0);
+  expect(await readCanvasCoverage(onPage)).toBeGreaterThan(0.9);
+
+  // Closed on another place, which is painted on bare canvas instead of over the old one.
+  await open.click();
+  await expect
+    .poll(() => readCanvasCoverage(view.locator(FULL_CANVAS)), { timeout: 15_000 })
+    .toBeGreaterThan(0.9);
+  await view.getByLabel("Place").selectOption("bath");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/writing$/);
+  // Once more while it shrinks must not go back another page.
+  await page.keyboard.press("Escape");
+  await expect(view).toHaveCount(0);
+  await expect(page).toHaveURL(/\/writing$/);
+  expect(await readCanvasCoverage(onPage)).toBeLessThan(0.9);
+  await expect.poll(() => readCanvasCoverage(onPage), { timeout: 15_000 }).toBeGreaterThan(0.9);
 });
 
 test("a shared full screen link closes to the page it belongs to", async ({ page }) => {
@@ -318,6 +356,10 @@ test("reduced motion paints a finished still picture", async ({ page }) => {
   await expect(holder).toHaveCSS("opacity", "0");
   release();
   await expect(holder).toHaveCSS("opacity", "1", { timeout: 15_000 });
+
+  // It also closes without an animation to wait for.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 });
 
 test("paints on the page itself when the worker cannot start", async ({ page }) => {
@@ -395,7 +437,7 @@ test("pauses off screen and behind the full view without leaking workers across 
   expect(await countCanvasDiff(bottomCanvas)).toBe(0);
 
   // Nothing is painted in a background tab, and the painting carries on when the tab is back.
-  const fullCanvas = page.getByRole("dialog").locator("canvas");
+  const fullCanvas = page.getByRole("dialog").locator(FULL_CANVAS);
   const setTabHidden = (hidden: boolean) =>
     page.evaluate((value) => {
       Object.defineProperty(document, "hidden", { configurable: true, value });

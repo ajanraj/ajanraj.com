@@ -1,3 +1,4 @@
+import type { Place } from "./places";
 import { SPAN, type Subject } from "./subject";
 
 /**
@@ -27,6 +28,20 @@ export interface Framing {
   horizon: number;
   /** A narrow strip has a finer brush and no birds, and squeezes more of the photo into its height. */
   strip: boolean;
+}
+
+/** Which part of a place's photo a canvas shows, and how much larger than the photo. */
+export function framePlace(place: Place, width: number, height: number, framing: Framing) {
+  const zoomX = Math.max(width / SPAN, height / place.height);
+  const squeeze = framing.strip ? clamp((zoomX * STRIP_SPAN) / height, 1, MOST_SQUEEZE) : 1;
+  const zoomY = zoomX / squeeze;
+  const left = (SPAN - width / zoomX) / 2;
+  const top = clamp(
+    (place.focus ?? place.horizon) - (framing.horizon * height) / zoomY,
+    0,
+    place.height - height / zoomY,
+  );
+  return { zoomX, zoomY, left, top };
 }
 
 /** Packed per-frame ephemeral air geometry (coordinates, radii, widths, colours, and alpha). */
@@ -274,17 +289,7 @@ export class LookEngine {
     if (!this.width || !this.height) return;
     const { subject } = scene;
     const { place } = subject;
-    const zoomX = Math.max(this.width / SPAN, this.height / place.height);
-    const squeeze = this.framing.strip
-      ? clamp((zoomX * STRIP_SPAN) / this.height, 1, MOST_SQUEEZE)
-      : 1;
-    const zoomY = zoomX / squeeze;
-    const left = (SPAN - this.width / zoomX) / 2;
-    const top = clamp(
-      (place.focus ?? place.horizon) - (this.framing.horizon * this.height) / zoomY,
-      0,
-      place.height - this.height / zoomY,
-    );
+    const { zoomX, zoomY, left, top } = framePlace(place, this.width, this.height, this.framing);
     const sunX = this.width * place.sun;
     const skyEnds = (subject.skylineAt(left + sunX / zoomX) - top) * zoomY;
     const sunY =
