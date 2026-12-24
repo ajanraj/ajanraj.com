@@ -231,6 +231,13 @@ html {
   }
 }
 
+/* How far the sides of a painting fade out, in its mask. Registered so that it can be animated. */
+@property --feather {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
 /* Photography expands independently of the site's reading column. */
 .photography-wide {
   width: min(1120px, calc(100vw - 32px));
