@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { endOfWeek, startOfDay, subDays } from "date-fns";
 import { ChevronRight } from "lucide-react";
-import { motion, type Transition } from "framer-motion";
+import { motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { z } from "zod";
 import { Contributions } from "@/components/contributions";
@@ -119,27 +119,14 @@ function HomePage() {
   const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
   const sectionMotion = (delay = 0) => enterMotion({ reduceMotion, y: 10, duration: 0.28, delay });
   const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
-  const hoverTransition: Transition = {
-    duration: reduceMotion ? 0 : 0.15,
-    ease: [0.25, 0.1, 0.25, 1],
-  };
 
   return (
     <motion.main {...pageMotion}>
       {/* Intro Section */}
       <motion.div
-        className="page-inset flex items-center gap-4 border-y border-dashed py-7 max-[18rem]:flex-col max-[18rem]:items-start sm:gap-6 sm:py-8"
+        className="page-inset border-y border-dashed py-7 sm:py-8"
         {...sectionMotion(0.04)}
       >
-        <motion.img
-          alt=""
-          className="size-16 shrink-0 rounded-full object-cover sm:size-20"
-          height={80}
-          src={RESUME.avatar_path}
-          width={80}
-          transition={hoverTransition}
-          whileHover={reduceMotion ? undefined : { scale: 1.02 }}
-        />
         <div>
           <h1 className="page-title">{RESUME.name}</h1>
           <p className="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground sm:text-lg">

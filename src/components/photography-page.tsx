@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { PhotoGallery, PhotoPreview, PREVIEW_COUNT } from "./photo-gallery";
 import { knownTripName, PhotoCollectionSkeleton, PhotoIndexSkeleton } from "./photography-skeleton";
 import { Skeleton } from "./ui/skeleton";
-import { cn } from "@/lib/utils";
 import type { Photo, PhotoInventory } from "@/lib/photography/types";
 
 export function PhotographyPage({ tripId, other = false }: { tripId?: string; other?: boolean }) {
@@ -23,7 +22,7 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
   // On a direct visit the trips arrive after the router has already tried to find the linked one.
   const [loadedLate] = useState(isPending);
   return (
-    <main className={cn("page-inset pt-8", !index && "border-t border-dashed")}>
+    <main className="page-inset border-t border-dashed pt-8">
       {(tripId || other) && (
         <Link
           to="/photos"
@@ -33,6 +32,8 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
           ← All photographs
         </Link>
       )}
+      {/* In the reading column like every other page. Only the photos below it are wider. */}
+      {(index || isError) && <h1 className="page-title">Photos</h1>}
       <div className={index ? "photography-wide" : undefined}>
         {isPending ? (
           <>
@@ -40,10 +41,7 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
               Loading photographs…
             </p>
             {index ? (
-              <>
-                <IndexTitle />
-                <PhotoIndexSkeleton />
-              </>
+              <PhotoIndexSkeleton />
             ) : (
               <PhotoCollectionSkeleton
                 title={other ? OTHER_PHOTOS : knownTripName(tripId)}
@@ -52,19 +50,16 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
             )}
           </>
         ) : isError ? (
-          <>
-            <IndexTitle />
-            <div className="mt-8" role="alert">
-              <p>Photographs could not be loaded.</p>
-              <button
-                className="mt-4 underline underline-offset-4"
-                type="button"
-                onClick={() => void refetch()}
-              >
-                Retry
-              </button>
-            </div>
-          </>
+          <div className="mt-8" role="alert">
+            <p>Photographs could not be loaded.</p>
+            <button
+              className="mt-4 underline underline-offset-4"
+              type="button"
+              onClick={() => void refetch()}
+            >
+              Retry
+            </button>
+          </div>
         ) : (
           <PhotoCollection data={data} tripId={tripId} other={other} loadedLate={loadedLate} />
         )}
@@ -99,7 +94,6 @@ function PhotoCollection({
   if (!tripId && !other) {
     return (
       <>
-        <IndexTitle />
         {data.trips.some((item) => item.count > 0) ? (
           <TripIndex data={data} findPhotos={findPhotos} scrollToHash={loadedLate} />
         ) : (
@@ -151,10 +145,6 @@ function photoFinder(data: PhotoInventory) {
       const photo = byName.get(name);
       return photo ? [photo] : [];
     });
-}
-
-function IndexTitle() {
-  return <h1 className="page-title sm:text-6xl lg:text-7xl">Photos</h1>;
 }
 
 function TripIndex({
