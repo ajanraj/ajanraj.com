@@ -400,3 +400,13 @@ test("survives a lost WebGL2 context and repaints after restore", async ({ page 
   await page.waitForTimeout(2200);
   await expect.poll(() => readCanvasCoverage(canvas), { timeout: 15_000 }).toBeGreaterThan(0.85);
 });
+
+test("Safari paints without a worker, as its worker canvases can stay blank", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "vendor", { get: () => "Apple Computer, Inc." });
+  });
+  await page.goto("/gear?view=painting");
+  const canvas = page.getByRole("dialog").locator("canvas");
+  await expect.poll(() => readCanvasCoverage(canvas), { timeout: 15_000 }).toBeGreaterThan(0.98);
+  expect(page.workers()).toHaveLength(0);
+});

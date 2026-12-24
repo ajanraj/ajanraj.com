@@ -279,7 +279,7 @@ export class LookEngine {
     const zoomY = zoomX / squeeze;
     const left = (SPAN - this.width / zoomX) / 2;
     const top = clamp(
-      place.horizon - (this.framing.horizon * this.height) / zoomY,
+      (place.focus ?? place.horizon) - (this.framing.horizon * this.height) / zoomY,
       0,
       place.height - this.height / zoomY,
     );

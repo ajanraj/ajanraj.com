@@ -32,8 +32,16 @@ let sharedWorker: Worker | null = null;
 let nextPaintingId = 1;
 const workerListeners = new Map<number, (msg: WorkerOutMessage) => void>();
 
+/**
+ * Safari, and every browser on an iPhone, paints on the main thread. In WebKit 27.2 on Linux a canvas
+ * handed to a worker stayed blank on screen although its pixels were there, and nothing in the page
+ * can tell.
+ */
+const isWebKit = () => navigator.vendor.startsWith("Apple");
+
 function canUseWorkerOffscreen(): boolean {
   return (
+    !isWebKit() &&
     "Worker" in globalThis &&
     "OffscreenCanvas" in globalThis &&
     "transferControlToOffscreen" in HTMLCanvasElement.prototype
@@ -143,7 +151,7 @@ export function Painting({
       };
     }
 
-    // Main-thread fallback for browsers lacking Worker + OffscreenCanvas (e.g. Safari < 16.4).
+    // On the main thread, for Safari and browsers without Worker + OffscreenCanvas.
     const runner = new PaintingRunner(
       canvas,
       element.clientWidth,
