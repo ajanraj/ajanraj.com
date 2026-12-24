@@ -45,7 +45,10 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
                 <PhotoIndexSkeleton />
               </>
             ) : (
-              <PhotoCollectionSkeleton title={other ? OTHER_PHOTOS : knownTripName(tripId)} />
+              <PhotoCollectionSkeleton
+                title={other ? OTHER_PHOTOS : knownTripName(tripId)}
+                count={!other}
+              />
             )}
           </>
         ) : isError ? (

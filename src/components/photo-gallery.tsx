@@ -263,7 +263,7 @@ function usePhotoZoom(photo: Photo) {
   const toggle = (point?: { clientX: number; clientY: number }) => {
     if (zoom) return setState(null);
     const element = frame.current;
-    const image = element?.querySelector("img");
+    const image = element?.querySelector<HTMLImageElement>(".photo-image > img");
     if (!element || !image?.naturalWidth) return;
     const width = photo.width ?? image.naturalWidth;
     const height = photo.height ?? image.naturalHeight;

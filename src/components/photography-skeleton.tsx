@@ -62,15 +62,17 @@ export function PhotoIndexSkeleton() {
   );
 }
 
-/** Stands in for one collection. The title is real when it is already known. */
-export function PhotoCollectionSkeleton({ title }: { title?: string }) {
+/** Stands in for one collection. The title is real when already known; only trips show a count. */
+export function PhotoCollectionSkeleton({ title, count }: { title?: string; count: boolean }) {
   return (
     <>
       <h1 className="page-title">{title ?? <TextSkeleton>Photographs</TextSkeleton>}</h1>
       <div aria-hidden="true" className="pointer-events-none select-none">
-        <div className="mt-2 text-sm">
-          <TextSkeleton>10 photos</TextSkeleton>
-        </div>
+        {count && (
+          <div className="mt-2 text-sm">
+            <TextSkeleton>10 photos</TextSkeleton>
+          </div>
+        )}
         <div className="photography-wide mt-10 grid gap-4 sm:grid-cols-4 lg:grid-cols-5">
           {Array.from({ length: GALLERY_TILES }, (_, tile) => (
             <div key={tile} className="photo-trigger aspect-[3/4]">
