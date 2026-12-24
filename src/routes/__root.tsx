@@ -1,5 +1,6 @@
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
 import { motion, MotionConfig } from "framer-motion";
+import { z } from "zod";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { enterMotion } from "@/components/motion/enter";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
@@ -7,7 +8,8 @@ import { TanStackDevtools } from "@tanstack/react-devtools";
 
 import Nav from "@/components/nav";
 import Footer from "@/components/footer";
-import WaveShader from "@/components/wave-shader";
+import { Painting } from "@/components/painting/painting";
+import { PagePainting, useFullViewOpen, usePagePlace } from "@/components/painting/page-painting";
 
 import TanStackQueryDevtools from "@/integrations/tanstack-query/devtools";
 
@@ -20,6 +22,8 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
+  // Every page can show its painting full screen.
+  validateSearch: z.object({ view: z.literal("painting").optional().catch(undefined) }),
   notFoundComponent: () => {
     const reduceMotion = useReducedMotion();
     const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
@@ -101,6 +105,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 });
 
 function RootComponent() {
+  const { place, setPlace } = usePagePlace();
+  // Behind the full view, the strip would be painted for nobody.
+  const covered = useFullViewOpen();
   return (
     <html lang="en" className="dark">
       <head>
@@ -109,7 +116,13 @@ function RootComponent() {
       <body className="antialiased font-sans flex flex-col min-h-screen">
         {/* Keeps first-load entrances from moving for visitors who prefer reduced motion. */}
         <MotionConfig reducedMotion="user">
-          <WaveShader fadeTop={false} className="h-24 sm:h-[150px]" intensity={1} />
+          <Painting
+            place={place}
+            horizon={place.stripHorizon}
+            strip
+            paused={covered}
+            className="h-24 mask-b-from-60% sm:h-[150px]"
+          />
           {/* 100vw includes the scrollbar and 100% doesn't, so taking the difference out of the right
             padding keeps the column centered in the window whether or not a scrollbar is showing. */}
           <div className="flex-1 pr-[calc(1rem-(100vw-100%))] pl-4 md:pr-[calc(2.5rem-(100vw-100%))] md:pl-10">
@@ -119,7 +132,7 @@ function RootComponent() {
               <Footer />
             </div>
           </div>
-          <WaveShader fadeTop={true} className="h-[300px] md:h-[450px]" intensity={0.85} />
+          <PagePainting place={place} onPlaceChange={setPlace} />
         </MotionConfig>
         <TanStackDevtools
           config={{

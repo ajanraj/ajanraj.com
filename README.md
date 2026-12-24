@@ -54,7 +54,7 @@ bun dev
 ## Customization
 
 1. Edit your personal information in `src/routes/index.tsx` and `src/routes/__root.tsx`
-2. Replace images in the `public` directory with your own (especially `me.jpg` for your avatar)
+2. Replace images in the `public` directory with your own, and the photos in `public/paintings` along with their skylines in `src/components/painting/places.ts`
 3. Add your own posts as MDX files in the `content/writing` directory
 4. Update the resume data in `src/data/resume.tsx`
 5. Customize colors and styling in `src/styles.css`
