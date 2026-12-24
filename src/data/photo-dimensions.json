@@ -5,6 +5,72 @@
     "size": 338150,
     "sha256": "1fb2364d014e9cb5d8c01127bc83290b944171a2fb9e55d697d67805976ba89e"
   },
+  "DSCF1227.jpg": {
+    "width": 2000,
+    "height": 3000,
+    "size": 1749197,
+    "sha256": "bc1b9205e598da06c538637474fa6319976d428319362dbcbc37d485a874b52d"
+  },
+  "DSCF1233.jpg": {
+    "width": 2000,
+    "height": 3000,
+    "size": 2429304,
+    "sha256": "d8c0de52080751c3acb25ef2c8b31e18e9f5527cc28c08f00c44913b7fab27de"
+  },
+  "DSCF1256.jpg": {
+    "width": 2000,
+    "height": 3000,
+    "size": 1620889,
+    "sha256": "26ab8e1bcfea696293512960ddfb8ec652e4571e95e5b9ecb8aba1441d21a9c0"
+  },
+  "DSCF1257.jpg": {
+    "width": 2000,
+    "height": 3000,
+    "size": 1861966,
+    "sha256": "b61214558fa5e0c1b5cbe75bf2508d4183d198bb51476249c9d1a2930989ffb3"
+  },
+  "DSCF1262.jpg": {
+    "width": 2000,
+    "height": 3000,
+    "size": 2138168,
+    "sha256": "d63505f6fccb79c8843b6d03d0971d25083e6b908d79434d526de6bf0fbeb4fe"
+  },
+  "DSCF1263.jpg": {
+    "width": 2000,
+    "height": 3000,
+    "size": 2331250,
+    "sha256": "462fac24b2456cb750621a539875e550152b6c9788e4034bd390c0da00afdafa"
+  },
+  "DSCF1268.jpg": {
+    "width": 2000,
+    "height": 3000,
+    "size": 1869306,
+    "sha256": "b2ffbefced94158a4bb355f31865e23020213ad657229471876574a6e3b76661"
+  },
+  "DSCF1271.jpg": {
+    "width": 2000,
+    "height": 3000,
+    "size": 2122274,
+    "sha256": "54cbffede98bce6d9a1e67ae4130571caaf7777575a0a8e9d375cbe59b733650"
+  },
+  "DSCF1273.jpg": {
+    "width": 2000,
+    "height": 3000,
+    "size": 1850620,
+    "sha256": "3d5e7f1665aa3ffd74158e2db402d5916fb6a6e00f85c644858ec9abb8b413e2"
+  },
+  "DSCF1277.jpg": {
+    "width": 2000,
+    "height": 3000,
+    "size": 2082096,
+    "sha256": "ed39edd5c3aca94f55a106e519b87e5d28e03f8cb5f51e0b7c1d55a31cc35391"
+  },
+  "DSCF1279.jpg": {
+    "width": 2000,
+    "height": 3000,
+    "size": 2294473,
+    "sha256": "30bbcbad83b3f44cc8c5b38ab996d4b985b834798c2ee462ad396ec67679941f"
+  },
   "IMG_0637.jpeg": {
     "width": 2904,
     "height": 3469,

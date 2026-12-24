@@ -1,6 +1,15 @@
 {
   "trips": [
     {
+      "id": "peak-district",
+      "name": "Peak District",
+      "horizon": {
+        "photo": "DSCF1273.jpg",
+        "y": 0.45,
+        "x": 0.5
+      }
+    },
+    {
       "id": "snowdonia",
       "name": "Snowdonia",
       "horizon": {
@@ -76,6 +85,72 @@
   "photos": {
     "782655EA-6104-433F-9705-583FAB724ABB.jpg": {
       "camera": "iPhone 12 Pro Max"
+    },
+    "DSCF1227.jpg": {
+      "trip": "peak-district",
+      "order": 9,
+      "alt": "Narrow footpath beside a dry stone wall leading down to a reservoir",
+      "camera": "Fujifilm X100VI"
+    },
+    "DSCF1233.jpg": {
+      "trip": "peak-district",
+      "order": 6,
+      "alt": "Bracken-covered hillside above a wooded valley with a reservoir in the distance",
+      "camera": "Fujifilm X100VI"
+    },
+    "DSCF1256.jpg": {
+      "trip": "peak-district",
+      "order": 3,
+      "alt": "Black-faced sheep standing in heather with green hills behind",
+      "camera": "Fujifilm X100VI"
+    },
+    "DSCF1257.jpg": {
+      "trip": "peak-district",
+      "order": 1,
+      "alt": "Reservoir winding between wooded hills, seen from a heather moor",
+      "camera": "Fujifilm X100VI"
+    },
+    "DSCF1262.jpg": {
+      "trip": "peak-district",
+      "order": 4,
+      "alt": "Two walkers on a stony path across the moor under heavy cloud",
+      "camera": "Fujifilm X100VI"
+    },
+    "DSCF1263.jpg": {
+      "trip": "peak-district",
+      "order": 10,
+      "alt": "Tilted slabs of rock on a heather-covered hilltop",
+      "camera": "Fujifilm X100VI"
+    },
+    "DSCF1268.jpg": {
+      "trip": "peak-district",
+      "order": 5,
+      "alt": "Gap between two stacks of layered gritstone, with a flat boulder in front",
+      "camera": "Fujifilm X100VI"
+    },
+    "DSCF1271.jpg": {
+      "trip": "peak-district",
+      "order": 8,
+      "alt": "Layered gritstone outcrop beside a strip of bright green grass",
+      "camera": "Fujifilm X100VI"
+    },
+    "DSCF1273.jpg": {
+      "trip": "peak-district",
+      "order": 2,
+      "alt": "Sandy path curving up a dark moor to a line of rock stacks",
+      "camera": "Fujifilm X100VI"
+    },
+    "DSCF1277.jpg": {
+      "trip": "peak-district",
+      "order": 7,
+      "alt": "Three black-faced sheep standing in long moorland grass",
+      "camera": "Fujifilm X100VI"
+    },
+    "DSCF1279.jpg": {
+      "trip": "peak-district",
+      "order": 11,
+      "alt": "Three black-faced sheep grazing on open moorland",
+      "camera": "Fujifilm X100VI"
     },
     "IMG_0637.jpeg": {
       "trip": "cornwall",
