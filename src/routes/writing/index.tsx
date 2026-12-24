@@ -68,10 +68,10 @@ function WritingPage() {
   const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
 
   return (
-    <motion.main className="page-inset border-t border-dashed pt-8" {...pageMotion}>
+    <motion.main className="page-inset" {...pageMotion}>
       <motion.div {...sectionMotion(0.04)}>
         <h1 className="page-title">Writing</h1>
-        <p className="mt-2 text-muted-foreground">Some of my notes and thoughts.</p>
+        <p className="page-intro">Some of my notes and thoughts.</p>
       </motion.div>
       <ul className="mt-8 divide-y divide-border/40 border-y border-border/40">
         {posts.map((post, index) => (

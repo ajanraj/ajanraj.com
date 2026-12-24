@@ -1,8 +1,7 @@
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
-import { motion, MotionConfig } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import { z } from "zod";
-import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { enterMotion } from "@/components/motion/enter";
+import { NotFound } from "@/components/not-found";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 
@@ -24,19 +23,7 @@ interface MyRouterContext {
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   // Every page can show its painting full screen.
   validateSearch: z.object({ view: z.literal("painting").optional().catch(undefined) }),
-  notFoundComponent: () => {
-    const reduceMotion = useReducedMotion();
-    const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
-    return (
-      <motion.main
-        className="flex min-h-[60vh] flex-col items-center justify-center px-8"
-        {...pageMotion}
-      >
-        <h1 className="text-4xl font-bold">404</h1>
-        <p className="mt-2 text-muted-foreground">Page not found</p>
-      </motion.main>
-    );
-  },
+  notFoundComponent: () => <NotFound title="Page not found" />,
   head: () => ({
     meta: [
       { charSet: "utf-8" },

@@ -1,8 +1,13 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PhotoGallery, PhotoPreview, PREVIEW_COUNT } from "./photo-gallery";
-import { knownTripName, PhotoCollectionSkeleton, PhotoIndexSkeleton } from "./photography-skeleton";
+import {
+  knownTripName,
+  PhotoCollectionSkeleton,
+  PhotoIndexSkeleton,
+  TextSkeleton,
+} from "./photography-skeleton";
 import { Skeleton } from "./ui/skeleton";
 import type { Photo, PhotoInventory } from "@/lib/photography/types";
 
@@ -21,33 +26,38 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
   });
   // On a direct visit the trips arrive after the router has already tried to find the linked one.
   const [loadedLate] = useState(isPending);
+  const trip = data?.trips.find((item) => item.id === tripId);
+  // Until the photos load, only trips from our own list have a name to show.
+  const tripTitle = data
+    ? (trip?.name ?? "Trip not found")
+    : (knownTripName(tripId) ?? (isError ? "Photos" : <TextSkeleton>Photographs</TextSkeleton>));
   return (
-    <main className="page-inset border-t border-dashed pt-8">
-      {(tripId || other) && (
-        <Link
-          to="/photos"
-          hash={tripId ?? OTHER_ID}
-          className="mb-6 inline-block text-sm underline underline-offset-4"
-        >
-          ← All photographs
-        </Link>
-      )}
+    <main className="page-inset">
       {/* In the reading column like every other page. Only the photos below it are wider. */}
-      {(index || isError) && <h1 className="page-title">Photos</h1>}
+      {index && <h1 className="page-title">Photos</h1>}
+      {!index && (
+        <CollectionHeader
+          tripId={tripId}
+          title={other ? OTHER_PHOTOS : tripTitle}
+          details={
+            trip ? (
+              <p>
+                {trip.startDate && trip.endDate && `${trip.startDate} – ${trip.endDate} · `}
+                {photoCount(trip.count)}
+              </p>
+            ) : (
+              isPending && tripId && <TextSkeleton>10 photos</TextSkeleton>
+            )
+          }
+        />
+      )}
       <div className={index && !isError ? "photography-wide" : undefined}>
         {isPending ? (
           <>
             <p role="status" className="sr-only">
               Loading photographs…
             </p>
-            {index ? (
-              <PhotoIndexSkeleton />
-            ) : (
-              <PhotoCollectionSkeleton
-                title={other ? OTHER_PHOTOS : knownTripName(tripId)}
-                count={!other}
-              />
-            )}
+            {index ? <PhotoIndexSkeleton /> : <PhotoCollectionSkeleton />}
           </>
         ) : isError ? (
           <div className="mt-8" role="alert">
@@ -78,6 +88,33 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
   );
 }
 
+/** The top of a trip, or of the photos without one. It stays put while the photos load. */
+function CollectionHeader({
+  tripId,
+  title,
+  details,
+}: {
+  tripId?: string;
+  title: ReactNode;
+  details?: ReactNode;
+}) {
+  return (
+    <>
+      <h1 className="page-title">{title}</h1>
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        {details}
+        <Link
+          to="/photos"
+          hash={tripId ?? OTHER_ID}
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          ← All photographs
+        </Link>
+      </div>
+    </>
+  );
+}
+
 function PhotoCollection({
   data,
   tripId,
@@ -104,16 +141,8 @@ function PhotoCollection({
       </>
     );
   }
-  const title = other ? OTHER_PHOTOS : (trip?.name ?? "Trip not found");
   return (
     <>
-      <h1 className="page-title">{title}</h1>
-      {trip && (
-        <p className="mt-2 text-sm text-muted-foreground">
-          {trip.startDate && trip.endDate && `${trip.startDate} – ${trip.endDate} · `}
-          {photoCount(trip.count)}
-        </p>
-      )}
       {trip?.introduction && (
         <p className="mt-4 whitespace-pre-line text-muted-foreground">{trip.introduction}</p>
       )}
@@ -124,7 +153,7 @@ function PhotoCollection({
           <PhotoGallery
             key={tripId ?? "other"}
             photos={findPhotos(trip?.photoNames ?? data.unorganized)}
-            name={title}
+            name={trip?.name ?? OTHER_PHOTOS}
           />
         )}
       </div>
