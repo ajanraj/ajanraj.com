@@ -66,15 +66,14 @@ export function FullView({
         painting: painting.current,
         bar: bar.current,
       };
-    if ((first && grown) || still || !page || !full) {
-      if (!present) remove?.();
-      return;
-    }
+    if ((first && grown) || !page || !full) return;
     if (moving.current.length > 0) {
       // Closed before it was fully open, or the other way round.
       for (const animation of moving.current) animation.reverse();
     } else {
-      moving.current = (present ? growFromPage : shrinkToPage)(full, page, place);
+      moving.current = present
+        ? growFromPage(full, page, place)
+        : shrinkToPage(full, page, place, still);
     }
     moving.current[0].onfinish = () => {
       if (!present) {
@@ -87,6 +86,10 @@ export function FullView({
     };
   }, [present, remove, still, grown, place, getPage]);
 
+  // Closing goes back in the history, so asking again while it shrinks would leave the page.
+  const close = () => {
+    if (present) onClose();
+  };
   return (
     <dialog
       ref={dialog}
@@ -95,7 +98,7 @@ export function FullView({
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent text-foreground outline-none backdrop:bg-transparent"
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        close();
       }}
     >
       <div ref={ground} className="absolute inset-0 bg-background" />
@@ -109,7 +112,7 @@ export function FullView({
         <SceneControls place={place} onPlaceChange={onPlaceChange}>
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className={barButtonClass}
             aria-label="Leave full screen"
           >

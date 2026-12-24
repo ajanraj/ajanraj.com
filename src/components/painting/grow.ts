@@ -61,8 +61,14 @@ export function growFromPage(full: FullViewParts, page: PageParts, place: Place)
   ];
 }
 
-/** Shrinks the full view back onto the page's painting and fades it out there. */
-export function shrinkToPage(full: FullViewParts, page: PageParts, place: Place): Animation[] {
+/** Shrinks the full view back onto the page's painting and fades it out there, or is there at once. */
+export function shrinkToPage(
+  full: FullViewParts,
+  page: PageParts,
+  place: Place,
+  instantly: boolean,
+): Animation[] {
+  const timing = instantly ? { ...SHRINK, duration: 0 } : SHRINK;
   returnCanvas(full, page);
   const pose = poseOnPage(full, page, place);
   // A tall window shows less of the width than the page does, so its sides have to blend in there.
@@ -70,12 +76,12 @@ export function shrinkToPage(full: FullViewParts, page: PageParts, place: Place)
   full.painting.style.maskImage =
     "linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent)";
   return [
-    full.dialog.animate({ clipPath: ["inset(0px)", pose.clip] }, SHRINK),
-    full.painting.animate({ "--feather": ["0%", feather] }, SHRINK),
-    full.painting.animate({ transform: ["none", pose.painting] }, SHRINK),
-    full.bar.animate({ transform: ["none", pose.bar] }, SHRINK),
-    full.ground.animate({ opacity: [1, 0] }, { ...SHRINK, easing: "ease-in-out" }),
-    full.painting.animate({ opacity: [1, 1, 0] }, { ...SHRINK, easing: "linear" }),
+    full.dialog.animate({ clipPath: ["inset(0px)", pose.clip] }, timing),
+    full.painting.animate({ "--feather": ["0%", feather] }, timing),
+    full.painting.animate({ transform: ["none", pose.painting] }, timing),
+    full.bar.animate({ transform: ["none", pose.bar] }, timing),
+    full.ground.animate({ opacity: [1, 0] }, { ...timing, easing: "ease-in-out" }),
+    full.painting.animate({ opacity: [1, 1, 0] }, { ...timing, easing: "linear" }),
   ];
 }
 

@@ -133,7 +133,11 @@ test("the full view grows out of the page's painting and always gives its canvas
     .toBeGreaterThan(0.9);
   await view.getByLabel("Place").selectOption("bath");
   await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/writing$/);
+  // Once more while it shrinks must not go back another page.
+  await page.keyboard.press("Escape");
   await expect(view).toHaveCount(0);
+  await expect(page).toHaveURL(/\/writing$/);
   expect(await readCanvasCoverage(onPage)).toBeLessThan(0.9);
   await expect.poll(() => readCanvasCoverage(onPage), { timeout: 15_000 }).toBeGreaterThan(0.9);
 });
@@ -352,6 +356,10 @@ test("reduced motion paints a finished still picture", async ({ page }) => {
   await expect(holder).toHaveCSS("opacity", "0");
   release();
   await expect(holder).toHaveCSS("opacity", "1", { timeout: 15_000 });
+
+  // It also closes without an animation to wait for.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 });
 
 test("paints on the page itself when the worker cannot start", async ({ page }) => {
