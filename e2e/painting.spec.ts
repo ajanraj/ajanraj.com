@@ -1,31 +1,73 @@
 import { expect, test, type Page } from "@playwright/test";
 
 declare global {
-  interface WebGL2RenderingContext {
-    /** The browser's own getExtension, kept by `hideExtension`. */
-    browserExtension(name: string): EXT_color_buffer_float | WEBGL_debug_renderer_info | null;
+  interface Window {
+    __workerCount?: number;
   }
 }
 
-/** Each engine, and what the browser has to keep quiet about for the painting to choose it. */
-const ENGINES = [
-  { engine: "2d", hidden: "EXT_color_buffer_float" },
-  // Without a name to go by, graphics emulated on the processor pass for a real card.
-  { engine: "webgl2", hidden: "WEBGL_debug_renderer_info" },
-] as const;
-
-async function hideExtension(page: Page, hidden: string) {
-  await page.addInitScript((secret) => {
-    const context = WebGL2RenderingContext.prototype;
-    const own = Object.getOwnPropertyDescriptor(context, "getExtension");
-    if (!own) throw new Error("This browser has no WebGL2");
-    Object.defineProperty(context, "browserExtension", own);
-    Object.defineProperty(context, "getExtension", {
-      value(this: WebGL2RenderingContext, name: string) {
-        return name === secret ? null : this.browserExtension(name);
-      },
+/**
+ * Injects a synchronous preamble inside module Web Workers before the worker module imports,
+ * allowing E2E tests to control WebGL2 extension visibility, shader link failure, and context loss
+ * without adding test-only hooks to production code.
+ */
+async function patchWorkerEnvironment(page: Page, workerPreamble: string) {
+  await page.route(/\/worker(\.ts|-[^/]+\.js)(\?.*)?$/, async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.has("real")) {
+      await route.continue();
+      return;
+    }
+    url.searchParams.set("real", "1");
+    const wrapper = [
+      "const __queued = [];",
+      "self.onmessage = (e) => __queued.push(e);",
+      workerPreamble,
+      `import(${JSON.stringify(url.href)}).then(() => {`,
+      "  const handler = self.onmessage;",
+      "  if (handler) for (const e of __queued) handler.call(self, e);",
+      "});",
+    ].join("\n");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/javascript",
+      body: wrapper,
     });
-  }, hidden);
+  });
+}
+
+/** Preamble that hides WEBGL_debug_renderer_info so SwiftShader passes the real-GPU probe. */
+const FORCE_WEBGL2_PREAMBLE = `
+const __glProto = WebGL2RenderingContext.prototype;
+const __origGetExt = __glProto.getExtension;
+__glProto.getExtension = function(name) {
+  return name === "WEBGL_debug_renderer_info" ? null : __origGetExt.call(this, name);
+};
+`;
+
+async function readCanvasCoverage(
+  locator: ReturnType<Page["locator"]>,
+  sampleW = 160,
+  sampleH = 90,
+): Promise<number> {
+  return locator.evaluate(
+    (canvas: HTMLCanvasElement, [w, h]) => {
+      if (!canvas.width || !canvas.height) return 0;
+      const scratch = document.createElement("canvas");
+      scratch.width = w;
+      scratch.height = h;
+      const ctx = scratch.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return 0;
+      ctx.drawImage(canvas, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+      let painted = 0;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] > 8) painted++;
+      }
+      return painted / (w * h);
+    },
+    [sampleW, sampleH] as const,
+  );
 }
 
 test("the painting at the end of a page can be changed, opened full screen and closed again", async ({
@@ -44,23 +86,7 @@ test("the painting at the end of a page can be changed, opened full screen and c
   await expect(view.getByLabel("Light")).toHaveValue("night");
 
   // Paint has to arrive: a view opened before it has a size would stay empty.
-  await expect
-    .poll(() =>
-      view
-        .locator("canvas")
-        .first()
-        .evaluate((canvas: HTMLCanvasElement) => {
-          const scratch = document.createElement("canvas");
-          scratch.width = canvas.width;
-          scratch.height = canvas.height;
-          const ctx = scratch.getContext("2d");
-          if (!ctx || !canvas.width || !canvas.height) return false;
-          ctx.drawImage(canvas, 0, 0);
-          const pixels = ctx.getImageData(0, 0, scratch.width, scratch.height).data;
-          return pixels.some((value) => value > 0);
-        }),
-    )
-    .toBe(true);
+  await expect.poll(() => readCanvasCoverage(view.locator("canvas").first())).toBeGreaterThan(0.05);
 
   await page.keyboard.press("Escape");
   await expect(view).toHaveCount(0);
@@ -110,73 +136,267 @@ test.describe("on a narrow phone", () => {
   });
 });
 
-for (const { engine, hidden } of ENGINES) {
-  test(`rain only falls where the picture is already painted (${engine})`, async ({ page }) => {
-    await hideExtension(page, hidden);
+for (const backend of ["cpu", "webgl2"] as const) {
+  test(`rain only falls where the picture is already painted (${backend})`, async ({ page }) => {
+    if (backend === "webgl2") await patchWorkerEnvironment(page, FORCE_WEBGL2_PREAMBLE);
     await page.addInitScript(() => {
       localStorage.setItem("painting", JSON.stringify({ light: "day", weather: "rain" }));
     });
     await page.goto("/gear?view=painting");
     const canvases = page.getByRole("dialog").locator("canvas");
-    await expect(canvases).toHaveCount(2);
-    // The canvas only hands out the kind of context the painting already uses.
-    await expect
-      .poll(() =>
-        canvases.first().evaluate((canvas: HTMLCanvasElement, kind) => {
-          return canvas.width !== 300 && canvas.getContext(kind) !== null;
-        }, engine),
-      )
-      .toBe(true);
-    // Follow the first sweep, looking for rain in columns that have hardly any paint yet.
-    const seen = await canvases.first().evaluate(async (paint: HTMLCanvasElement) => {
-      const air = paint.nextElementSibling;
-      if (!(air instanceof HTMLCanvasElement))
-        throw new Error("The canvas for the rain is missing");
+    await expect(canvases).toHaveCount(1);
+    const canvas = canvases.first();
+    await expect(canvas).toHaveAttribute("data-engine", backend, { timeout: 10_000 });
+
+    // Follow the first sweep on the single canvas: columns strictly ahead of the ragged sweep
+    // front must stay completely bare (zero rain pixels), and all 8 columns must animate with
+    // rain once painted.
+    const seen = await canvas.evaluate(async (el: HTMLCanvasElement) => {
       const scratch = document.createElement("canvas");
-      const scratchCtx = scratch.getContext("2d", { willReadFrequently: true });
-      if (!scratchCtx) throw new Error("Could not create 2D scratch context");
-      const readCanvas = (canvas: HTMLCanvasElement) => {
-        if (scratch.width !== canvas.width || scratch.height !== canvas.height) {
-          scratch.width = canvas.width;
-          scratch.height = canvas.height;
-        }
-        scratchCtx.clearRect(0, 0, scratch.width, scratch.height);
-        scratchCtx.drawImage(canvas, 0, 0);
-        return scratchCtx.getImageData(0, 0, scratch.width, scratch.height).data;
+      const w = 320;
+      const h = 180;
+      scratch.width = w;
+      scratch.height = h;
+      const ctx = scratch.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("Could not create 2D scratch context");
+
+      const read = () => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(el, 0, 0, w, h);
+        return ctx.getImageData(0, 0, w, h).data;
       };
-      const covered = (pixels: Uint8ClampedArray, stride: number, x: number, width: number) => {
+      const colCov = (pixels: Uint8ClampedArray, col: number) => {
+        const cw = w / 8;
+        const x0 = col * cw;
         let count = 0;
-        const height = pixels.length / (stride * 4);
-        for (let y = 0; y < height; y++) {
-          const row = (y * stride + x) * 4;
-          for (let dx = 0; dx < width; dx++) {
-            if (pixels[row + dx * 4 + 3] > 8) count++;
+        for (let y = 0; y < h; y++) {
+          const row = y * w;
+          for (let x = x0; x < x0 + cw; x++) {
+            if (pixels[(row + x) * 4 + 3] > 8) count++;
           }
         }
-        return count / (width * height);
+        return count / (cw * h);
       };
-      const result = { halfPainted: 0, rainOnBare: 0, rainAtEnd: 0 };
+
+      const result = { halfPainted: 0, rainOnBare: 0, paintedAtEnd: 0, animatedCols: 0 };
       const deadline = performance.now() + 20_000;
       while (performance.now() < deadline) {
         await new Promise(requestAnimationFrame);
-        if (!paint.width || !paint.height) continue;
-        const paintPixels = readCanvas(paint);
-        const airPixels = readCanvas(air);
-        const width = Math.floor(paint.width / 8);
-        const columns = Array.from({ length: 8 }, (_, i) => ({
-          paint: covered(paintPixels, paint.width, i * width, width),
-          rain: covered(airPixels, air.width, i * width, width),
-        }));
-        const bare = columns.filter((column) => column.paint < 0.5);
-        if (bare.length > 0 && bare.length < 8) result.halfPainted++;
-        result.rainOnBare += bare.filter((column) => column.rain > 0).length;
-        result.rainAtEnd = columns.filter((column) => column.rain > 0).length;
-        if (result.rainAtEnd === 8) break;
+        if (!el.width || !el.height) continue;
+        const pixels = read();
+        const covs = Array.from({ length: 8 }, (_, i) => colCov(pixels, i));
+        let rightmostActive = -1;
+        for (let i = 0; i < 8; i++) {
+          if (covs[i] > 0.15) rightmostActive = i;
+        }
+        // Any column at least 2 slots ahead of the sweep front is strictly bare: no rain may appear there.
+        if (rightmostActive >= 0 && rightmostActive <= 5) {
+          result.halfPainted++;
+          for (let i = rightmostActive + 2; i < 8; i++) {
+            if (covs[i] > 0) result.rainOnBare++;
+          }
+        }
+        result.paintedAtEnd = covs.filter((c) => c > 0.98).length;
+        if (result.paintedAtEnd === 8) break;
+      }
+
+      // Confirm rain + strokes actively update across all 8 columns once settled.
+      const before = new Uint8ClampedArray(read());
+      await new Promise((r) => setTimeout(r, 250));
+      const after = read();
+      const cw = w / 8;
+      for (let col = 0; col < 8; col++) {
+        let changed = 0;
+        for (let y = 0; y < h; y++) {
+          const row = y * w;
+          for (let x = col * cw; x < (col + 1) * cw; x++) {
+            const p = (row + x) * 4;
+            if (
+              Math.abs(before[p] - after[p]) +
+                Math.abs(before[p + 1] - after[p + 1]) +
+                Math.abs(before[p + 2] - after[p + 2]) >
+              12
+            ) {
+              changed++;
+            }
+          }
+        }
+        if (changed > 0) result.animatedCols++;
       }
       return result;
     });
+
     expect(seen.halfPainted).toBeGreaterThan(0);
     expect(seen.rainOnBare).toBe(0);
-    expect(seen.rainAtEnd).toBe(8);
+    expect(seen.paintedAtEnd).toBe(8);
+    expect(seen.animatedCols).toBe(8);
   });
 }
+
+test("recovers cleanly to CPU rendering if WebGL2 fails after passing the probe", async ({
+  page,
+}) => {
+  // Probe passes (WEBGL_debug_renderer_info hidden), then shader linking fails AFTER the real
+  // canvas has already locked its context to webgl2 — proving we swap in a virgin canvas.
+  await patchWorkerEnvironment(
+    page,
+    `
+    ${FORCE_WEBGL2_PREAMBLE}
+    const __origGetParam = __glProto.getProgramParameter;
+    __glProto.getProgramParameter = function(program, pname) {
+      if (pname === this.LINK_STATUS) return false;
+      return __origGetParam.call(this, program, pname);
+    };
+  `,
+  );
+  await page.goto("/gear?view=painting");
+  const canvas = page.getByRole("dialog").locator("canvas").first();
+  await expect(canvas).toHaveAttribute("data-engine", "cpu", { timeout: 10_000 });
+  await expect.poll(() => readCanvasCoverage(canvas)).toBeGreaterThan(0.5);
+});
+
+test("resizing keeps the existing picture until fresh paint heals it", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.goto("/gear?view=painting");
+  const canvas = page.getByRole("dialog").locator("canvas").first();
+  await expect.poll(() => readCanvasCoverage(canvas), { timeout: 15_000 }).toBeGreaterThan(0.95);
+
+  await page.setViewportSize({ width: 760, height: 540 });
+  // Immediately after resize, old paint must remain visible instead of flashing blank.
+  const covAfterResize = await readCanvasCoverage(canvas);
+  expect(covAfterResize).toBeGreaterThan(0.9);
+});
+
+test("reduced motion paints a finished still picture", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/gear?view=painting");
+  const dialog = page.getByRole("dialog");
+  const holder = dialog.locator("[aria-hidden='true']").first();
+  const canvas = dialog.locator("canvas").first();
+  // Wait for the finished still picture to fade in (inline style opacity becomes "1" on finish).
+  await expect
+    .poll(() => holder.evaluate((el) => (el instanceof HTMLElement ? el.style.opacity : "")), {
+      timeout: 15_000,
+    })
+    .toBe("1");
+  expect(await readCanvasCoverage(canvas)).toBeGreaterThan(0.95);
+
+  const changedPixels = await canvas.evaluate(async (el: HTMLCanvasElement) => {
+    const s = document.createElement("canvas");
+    s.width = 160;
+    s.height = 90;
+    const ctx = s.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return -1;
+    const snap = () => {
+      ctx.clearRect(0, 0, 160, 90);
+      ctx.drawImage(el, 0, 0, 160, 90);
+      return new Uint8ClampedArray(ctx.getImageData(0, 0, 160, 90).data);
+    };
+    const a = snap();
+    await new Promise((r) => setTimeout(r, 350));
+    const b = snap();
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++;
+    return diff;
+  });
+  expect(changedPixels).toBe(0);
+});
+
+test("pauses off screen and behind the full view without leaking workers across navigations", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const NativeWorker = window.Worker;
+    let count = 0;
+    class CountingWorker extends NativeWorker {
+      constructor(url: string | URL, opts?: WorkerOptions) {
+        count++;
+        super(url, opts);
+      }
+    }
+    window.Worker = CountingWorker;
+    Object.defineProperty(window, "__workerCount", { get: () => count });
+  });
+
+  await page.goto("/writing");
+  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  const nav = page.locator("nav");
+  for (const label of ["Projects", "Home", "Writing", "Projects", "Home"]) {
+    await nav.getByRole("link", { name: label, exact: true }).click();
+    await page.waitForTimeout(250);
+  }
+  const workerCount = await page.evaluate(() => window.__workerCount ?? 0);
+  expect(workerCount).toBe(1);
+
+  const countCanvasDiff = (locator: ReturnType<Page["locator"]>) =>
+    locator.evaluate(async (el: HTMLCanvasElement) => {
+      const s = document.createElement("canvas");
+      s.width = 160;
+      s.height = 90;
+      const ctx = s.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return -1;
+      const snap = () => {
+        ctx.clearRect(0, 0, 160, 90);
+        ctx.drawImage(el, 0, 0, 160, 90);
+        return new Uint8ClampedArray(ctx.getImageData(0, 0, 160, 90).data);
+      };
+      const a = snap();
+      await new Promise((r) => setTimeout(r, 300));
+      const b = snap();
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++;
+      return diff;
+    });
+
+  // Scroll to bottom so the bottom painting paints, then scroll to top to confirm it pauses off screen.
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
+  );
+  const bottomCanvas = page.locator("canvas").nth(1);
+  await expect
+    .poll(() => readCanvasCoverage(bottomCanvas), { timeout: 10_000 })
+    .toBeGreaterThan(0.1);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.waitForTimeout(200);
+  expect(await countCanvasDiff(bottomCanvas)).toBe(0);
+
+  // Scroll back down, open full screen, and confirm the bottom painting pauses behind the dialog.
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
+  );
+  await page.getByRole("button", { name: "View full screen" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.waitForTimeout(200);
+  expect(await countCanvasDiff(bottomCanvas)).toBe(0);
+});
+
+test("survives a lost WebGL2 context and repaints after restore", async ({ page }) => {
+  await patchWorkerEnvironment(
+    page,
+    `
+    ${FORCE_WEBGL2_PREAMBLE}
+    const __origGetCtx = OffscreenCanvas.prototype.getContext;
+    let __triggered = false;
+    OffscreenCanvas.prototype.getContext = function(type, attrs) {
+      const ctx = __origGetCtx.call(this, type, attrs);
+      if (type === "webgl2" && this.width > 2 && ctx && !__triggered) {
+        __triggered = true;
+        setTimeout(() => {
+          const ext = ctx.getExtension("WEBGL_lose_context");
+          if (!ext) return;
+          ext.loseContext();
+          setTimeout(() => ext.restoreContext(), 150);
+        }, 1200);
+      }
+      return ctx;
+    };
+  `,
+  );
+  await page.goto("/gear?view=painting");
+  const canvas = page.getByRole("dialog").locator("canvas").first();
+  await expect(canvas).toHaveAttribute("data-engine", "webgl2", { timeout: 10_000 });
+  // Wait past the simulated context loss + restore (~1.35s after context creation), then confirm
+  // the painting sweeps cleanly back in rather than staying blank.
+  await page.waitForTimeout(2200);
+  await expect.poll(() => readCanvasCoverage(canvas), { timeout: 15_000 }).toBeGreaterThan(0.85);
+});

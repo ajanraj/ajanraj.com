@@ -1,13 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { Painter, type Framing } from "./painter";
+import { PaintingRunner } from "./drawer";
+import type { Framing } from "./painter";
 import type { Place } from "./places";
 import { lightAt, useSceneSettings } from "./scene-settings";
 import { loadSubject } from "./subject";
+import type { WorkerInMessage, WorkerOutMessage } from "./worker";
 
-/** Time given to a still picture at once, so preparing it never blocks the page. */
-const STILL_BUDGET_MS = 6;
 /** The longest the painting waits for a slow page. */
 const PATIENCE_MS = 3000;
 
@@ -27,6 +27,42 @@ const pageReady = () =>
     setTimeout(begin, PATIENCE_MS);
   }));
 
+// Single shared module worker across all mounted paintings on the page.
+let sharedWorker: Worker | null = null;
+let nextPaintingId = 1;
+const workerListeners = new Map<number, (msg: WorkerOutMessage) => void>();
+
+function canUseWorkerOffscreen(): boolean {
+  return (
+    "Worker" in globalThis &&
+    "OffscreenCanvas" in globalThis &&
+    "transferControlToOffscreen" in HTMLCanvasElement.prototype
+  );
+}
+
+function getSharedWorker(): Worker | null {
+  if (!canUseWorkerOffscreen()) return null;
+  if (!sharedWorker) {
+    try {
+      const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+      worker.onmessage = (event: MessageEvent<WorkerOutMessage>) => {
+        workerListeners.get(event.data.id)?.(event.data);
+      };
+      sharedWorker = worker;
+    } catch {
+      return null;
+    }
+  }
+  return sharedWorker;
+}
+
+function sendWorker(message: WorkerInMessage, transfer?: Transferable[]) {
+  const worker = getSharedWorker();
+  if (!worker) return;
+  if (transfer) worker.postMessage(message, transfer);
+  else worker.postMessage(message);
+}
+
 /** One of my photos, being painted. */
 export function Painting({
   place,
@@ -36,108 +72,204 @@ export function Painting({
   className,
 }: Framing & { place: Place; paused?: boolean; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const paintLayer = useRef<HTMLCanvasElement>(null);
-  const airLayer = useRef<HTMLCanvasElement>(null);
-  const painter = useRef<Painter | null>(null);
-  /** Carries on painting, if the picture is on screen. */
-  const resume = useRef(() => {});
+  // Defer attaching paused background paintings (e.g. behind an initial full-screen view) until unpaused.
+  const [activated, setActivated] = useState(!paused);
+  if (!paused && !activated) setActivated(true);
+  // Incrementing `attempt` mounts a virgin <canvas> if WebGL2 fails after acquiring a context.
+  const [attempt, setAttempt] = useState(0);
+  const forceCpuRef = useRef(false);
+  const idRef = useRef(0);
+  const visibleRef = useRef(false);
+  const pausedRef = useRef(paused);
+  const startedRef = useRef(false);
+  const localRef = useRef<PaintingRunner | null>(null);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
+
   const { light, weather } = useSceneSettings();
   const still = useReducedMotion();
 
-  // Create and tear down the Painter once with the mounted canvases so WebGL contexts never leak.
-  // The resize effect immediately syncs the real framing before any painting occurs.
+  // Create <canvas> imperatively so Strict Mode remounts and fallback retries always get a virgin canvas.
   useEffect(() => {
-    const paint = paintLayer.current;
-    const air = airLayer.current;
-    if (!paint || !air) return;
-    const current = new Painter(paint, air, { horizon: 0.5, strip: false });
-    painter.current = current;
-    return () => {
-      current.dispose();
-      painter.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
+    if (!activated) return;
     const element = box.current;
-    const current = painter.current;
-    if (!element || !current) return;
+    if (!element) return;
+    if (!idRef.current) idRef.current = nextPaintingId++;
+    const id = idRef.current;
+
+    const canvas = document.createElement("canvas");
+    canvas.className = "absolute inset-0 size-full";
+    element.append(canvas);
+
+    const framing: Framing = { horizon: 0.5, strip: false };
+    const worker = getSharedWorker();
+    const onReady = (backend: string) => {
+      canvas.dataset.engine = backend;
+    };
+    const onFallback = () => {
+      forceCpuRef.current = true;
+      setAttempt((n) => n + 1);
+    };
+    const onFinished = () => {
+      element.style.opacity = "1";
+    };
+
+    if (worker) {
+      workerListeners.set(id, (msg) => {
+        if (msg.type === "ready") onReady(msg.backend);
+        else if (msg.type === "fallback") onFallback();
+        else if (msg.type === "finished") onFinished();
+      });
+      const offscreen = canvas.transferControlToOffscreen();
+      sendWorker(
+        {
+          type: "attach",
+          id,
+          canvas: offscreen,
+          width: element.clientWidth,
+          height: element.clientHeight,
+          dpr: window.devicePixelRatio,
+          framing,
+          forceCpu: forceCpuRef.current,
+        },
+        [offscreen],
+      );
+      return () => {
+        workerListeners.delete(id);
+        sendWorker({ type: "dispose", id });
+        canvas.remove();
+      };
+    }
+
+    // Main-thread fallback for browsers lacking Worker + OffscreenCanvas (e.g. Safari < 16.4).
+    const runner = new PaintingRunner(
+      canvas,
+      element.clientWidth,
+      element.clientHeight,
+      window.devicePixelRatio,
+      framing,
+      forceCpuRef.current,
+      { onReady, onFallback, onFinished },
+    );
+    localRef.current = runner;
+    return () => {
+      runner.dispose();
+      localRef.current = null;
+      canvas.remove();
+    };
+  }, [activated, attempt]);
+
+  // Keep canvas sized to its container
+  useEffect(() => {
+    if (!activated) return;
+    const element = box.current;
+    if (!element) return;
     const framing = { horizon, strip };
     const fit = () => {
-      current.resize(element.clientWidth, element.clientHeight, framing);
-      resume.current();
+      const w = element.clientWidth;
+      const h = element.clientHeight;
+      if (!w || !h) return;
+      if (getSharedWorker() && idRef.current) {
+        sendWorker({
+          type: "resize",
+          id: idRef.current,
+          width: w,
+          height: h,
+          dpr: window.devicePixelRatio,
+          framing,
+        });
+      } else {
+        localRef.current?.resize(w, h, window.devicePixelRatio, framing);
+      }
     };
     fit();
     const sizes = new ResizeObserver(fit);
     sizes.observe(element);
     return () => sizes.disconnect();
-  }, [horizon, strip]);
+  }, [activated, horizon, strip, attempt]);
 
+  // Wait for pageReady(), then load and show the requested scene
   useEffect(() => {
+    if (!activated) return;
     const element = box.current;
-    const current = painter.current;
-    if (!element || !current) return;
+    if (!element) return;
     let cancelled = false;
+    const resolvedLight = light === "now" ? lightAt(new Date().getHours()) : light;
+
     pageReady()
-      .then(() => loadSubject(place))
-      .then((subject) => {
+      .then(() => {
         if (cancelled) return;
-        current.show({
-          subject,
-          light: light === "now" ? lightAt(new Date().getHours()) : light,
-          weather,
-        });
-        // A still picture appears when it is done.
+        startedRef.current = true;
         element.style.opacity = still ? "0" : "1";
-        resume.current();
+        if (getSharedWorker() && idRef.current) {
+          sendWorker({
+            type: "show",
+            id: idRef.current,
+            place,
+            light: resolvedLight,
+            weather,
+            still,
+          });
+          if (visibleRef.current && !pausedRef.current) {
+            sendWorker({ type: "start", id: idRef.current, still });
+          }
+          return;
+        }
+        return loadSubject(place).then((subject) => {
+          if (cancelled || !localRef.current) return;
+          localRef.current.show({ subject, light: resolvedLight, weather }, still);
+          if (visibleRef.current && !pausedRef.current) localRef.current.start(still);
+        });
       })
-      // The page is complete without its painting.
       .catch(() => undefined);
+
     return () => {
       cancelled = true;
     };
-  }, [place, light, weather, still]);
+  }, [activated, place, light, weather, still, attempt]);
 
+  // Pause off screen and behind the full view
   useEffect(() => {
+    if (!activated) return;
     const element = box.current;
-    const current = painter.current;
-    if (!element || !current || paused) return;
-    let visible = false;
-    let waiting = false;
-    const paintStill = () => {
-      waiting = false;
-      if (!visible) return;
-      current.advance(STILL_BUDGET_MS);
-      if (current.finished) {
-        element.style.opacity = "1";
-      } else {
-        waiting = true;
-        whenIdle(paintStill);
-      }
-    };
-    resume.current = () => {
-      if (!visible) return;
-      if (!still) current.start();
-      else if (!waiting) paintStill();
-    };
+    if (!element) return;
+    const worker = getSharedWorker();
+
+    if (paused) {
+      if (worker && idRef.current) sendWorker({ type: "stop", id: idRef.current });
+      localRef.current?.stop();
+      return;
+    }
+
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible) resume.current();
-      else current.stop();
+      visibleRef.current = entry.isIntersecting;
+      if (entry.isIntersecting) {
+        if (worker && idRef.current && startedRef.current) {
+          sendWorker({ type: "start", id: idRef.current, still });
+        } else if (!worker) {
+          localRef.current?.start(still);
+        }
+      } else {
+        if (worker && idRef.current) sendWorker({ type: "stop", id: idRef.current });
+        localRef.current?.stop();
+      }
     });
     observer.observe(element);
     return () => {
       observer.disconnect();
-      visible = false;
-      resume.current = () => {};
-      current.stop();
+      visibleRef.current = false;
+      if (worker && idRef.current) sendWorker({ type: "stop", id: idRef.current });
+      localRef.current?.stop();
     };
-  }, [still, paused]);
+  }, [activated, still, paused, attempt]);
 
   return (
-    <div ref={box} aria-hidden="true" className={cn("relative w-full overflow-hidden", className)}>
-      <canvas ref={paintLayer} className="absolute inset-0 size-full" />
-      <canvas ref={airLayer} className="absolute inset-0 size-full" />
-    </div>
+    <div
+      ref={box}
+      aria-hidden="true"
+      className={cn("relative w-full overflow-hidden", className)}
+    />
   );
 }
