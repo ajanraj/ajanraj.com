@@ -12,7 +12,7 @@ import RESUME from "@/data/resume";
 import { enterMotion } from "@/components/motion/enter";
 
 const username = "ajanraj";
-const publicationLinkClassName =
+const textLinkClassName =
   "underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const contributionsResponseSchema = z.object({
@@ -123,14 +123,22 @@ function HomePage() {
   return (
     <motion.main {...pageMotion}>
       {/* Intro Section */}
-      <motion.div
-        className="page-inset border-y border-dashed py-7 sm:py-8"
-        {...sectionMotion(0.04)}
-      >
-        <div>
-          <h1 className="page-title">{RESUME.name}</h1>
-          <p className="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground sm:text-lg">
-            {RESUME.bio.intro}
+      <motion.div className="page-inset pb-4 sm:pb-5" {...sectionMotion(0.04)}>
+        <h1 className="page-title">{RESUME.name}</h1>
+        {/* Sized to the screen so that neither line wraps on a phone. */}
+        <div className="page-intro text-[clamp(0.8125rem,3.6vw,1.0625rem)]">
+          <p>{RESUME.bio.intro}</p>
+          <p>
+            Data scientist at{" "}
+            <a
+              className={textLinkClassName}
+              href="https://stripepartners.com?utm_source=ajanraj.com"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Stripe Partners
+            </a>{" "}
+            in London.
           </p>
         </div>
       </motion.div>
@@ -206,7 +214,7 @@ function HomePage() {
               <div className="min-w-0">
                 <h3 className="text-base leading-snug">
                   <a
-                    className={`font-medium ${publicationLinkClassName}`}
+                    className={`font-medium ${textLinkClassName}`}
                     href={publication.abstract_url}
                     rel="noopener noreferrer"
                     target="_blank"
@@ -234,7 +242,7 @@ function HomePage() {
                     {publication.status} · {publication.venue} {publication.year}
                   </span>
                   <a
-                    className={publicationLinkClassName}
+                    className={textLinkClassName}
                     href={publication.pdf_url}
                     rel="noopener noreferrer"
                     target="_blank"

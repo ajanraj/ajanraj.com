@@ -203,8 +203,17 @@
     @apply px-2 sm:px-8;
     overflow-wrap: anywhere;
   }
+  /* Must come first on its page: it is pulled up onto the faded edge of the painting, like a signature. */
   .page-title {
-    @apply font-heading text-[2.625rem] leading-[1.05] tracking-tight sm:text-5xl;
+    @apply relative -mt-7 text-balance font-heading text-[min(3.5rem,17vw)] leading-none tracking-tight sm:-mt-11 sm:text-7xl;
+    /* Dims bright stone or sky behind the letters. It can't be seen below the painting. */
+    text-shadow:
+      0 0 0.12em var(--background),
+      0 0 0.4em var(--background);
+  }
+  /* What the page is about, right below its title. */
+  .page-intro {
+    @apply mt-3 text-balance leading-relaxed text-foreground/85 sm:text-[1.0625rem];
   }
   .section-title {
     @apply font-heading text-[1.625rem] leading-tight sm:text-3xl;

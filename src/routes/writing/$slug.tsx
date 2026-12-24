@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { NotFound } from "@/components/not-found";
 import { Badge } from "@/components/ui/badge";
 import { Markdown } from "@/components/Markdown";
 import { allPosts } from "content-collections";
@@ -62,7 +63,7 @@ export const Route = createFileRoute("/writing/$slug")({
     };
   },
   component: WritingPost,
-  notFoundComponent: () => <div>Post not found</div>,
+  notFoundComponent: () => <NotFound title="Post not found" />,
 });
 
 function WritingPost() {
@@ -74,26 +75,16 @@ function WritingPost() {
   const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
 
   return (
-    <motion.main className="page-inset border-t border-dashed pt-8" {...pageMotion}>
+    <motion.main className="page-inset" {...pageMotion}>
       <div className="relative">
         <article>
           <motion.header className="mb-8" {...sectionMotion(0.04)}>
-            {metadata.coverImage && (
-              <motion.div className="mb-6" {...sectionMotion(0.08)}>
-                <img
-                  alt={`Cover image for ${metadata.title}`}
-                  className="rounded-lg"
-                  src={metadata.coverImage}
-                />
-              </motion.div>
-            )}
-            <h1 className="page-heading mb-3 text-balance text-4xl leading-tight sm:text-[2.625rem]">
+            {/* Smaller than other page titles, because a post's is a whole sentence. */}
+            <h1 className="page-title text-[min(2.625rem,13vw)] leading-[1.05] sm:text-[3.25rem]">
               {metadata.title}
             </h1>
-            {metadata.excerpt && (
-              <p className="mb-4 text-muted-foreground text-xl">{metadata.excerpt}</p>
-            )}
-            <div className="flex flex-wrap items-center gap-y-1 text-muted-foreground text-sm">
+            {metadata.excerpt && <p className="page-intro">{metadata.excerpt}</p>}
+            <div className="mt-4 flex flex-wrap items-center gap-y-1 text-muted-foreground text-sm">
               {metadata.author && <span className="mr-4">By {metadata.author}</span>}
               <time dateTime={metadata.publishedAt}>{formattedDate}</time>
               {metadata.readingTime && (
@@ -108,6 +99,15 @@ function WritingPost() {
                   </motion.div>
                 ))}
               </div>
+            )}
+            {metadata.coverImage && (
+              <motion.div className="mt-6" {...sectionMotion(0.08)}>
+                <img
+                  alt={`Cover image for ${metadata.title}`}
+                  className="rounded-lg"
+                  src={metadata.coverImage}
+                />
+              </motion.div>
             )}
           </motion.header>
           <motion.div {...sectionMotion(0.12)}>

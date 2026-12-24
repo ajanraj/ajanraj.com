@@ -74,7 +74,8 @@ test("the narrow activity chart has an unobscured keyboard focus ring and can sc
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const chart = page.getByRole("region", { name: /GitHub contributions/ });
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Gear" }).focus();
+  // The last link before the chart.
+  await page.getByRole("link", { name: "Stripe Partners" }).first().focus();
   await page.keyboard.press("Tab");
   await expect(chart).toBeFocused();
   await expect(chart).toHaveCSS("mask-image", "none");

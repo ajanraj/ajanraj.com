@@ -12,8 +12,12 @@ const GALLERY_TILES = 10;
 export const knownTripName = (id?: string) => trips.find((trip) => trip.id === id)?.name;
 
 /** A block exactly as large as the text it stands for. */
-function TextSkeleton({ children }: { children: string }) {
-  return <Skeleton className="w-fit bg-primary/20 text-transparent">{children}</Skeleton>;
+export function TextSkeleton({ children }: { children: string }) {
+  return (
+    <Skeleton aria-hidden="true" className="w-fit bg-primary/20 text-transparent">
+      {children}
+    </Skeleton>
+  );
 }
 
 /** Stands in for the photos index, with every block where the real page puts it. */
@@ -64,25 +68,18 @@ export function PhotoIndexSkeleton() {
   );
 }
 
-/** Stands in for one collection. The title is real when already known; only trips show a count. */
-export function PhotoCollectionSkeleton({ title, count }: { title?: string; count: boolean }) {
+/** Stands in for the photos of one collection. */
+export function PhotoCollectionSkeleton() {
   return (
-    <>
-      <h1 className="page-title">{title ?? <TextSkeleton>Photographs</TextSkeleton>}</h1>
-      <div aria-hidden="true" className="pointer-events-none select-none">
-        {count && (
-          <div className="mt-2 text-sm">
-            <TextSkeleton>10 photos</TextSkeleton>
-          </div>
-        )}
-        <div className="photography-wide mt-10 grid gap-4 sm:grid-cols-4 lg:grid-cols-5">
-          {Array.from({ length: GALLERY_TILES }, (_, tile) => (
-            <div key={tile} className="photo-trigger aspect-[3/4]">
-              <Skeleton className="size-full rounded-none" />
-            </div>
-          ))}
+    <div
+      aria-hidden="true"
+      className="photography-wide pointer-events-none mt-10 grid select-none gap-4 sm:grid-cols-4 lg:grid-cols-5"
+    >
+      {Array.from({ length: GALLERY_TILES }, (_, tile) => (
+        <div key={tile} className="photo-trigger aspect-[3/4]">
+          <Skeleton className="size-full rounded-none" />
         </div>
-      </div>
-    </>
+      ))}
+    </div>
   );
 }

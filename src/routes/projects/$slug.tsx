@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { NotFound } from "@/components/not-found";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import RESUME from "@/data/resume";
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/projects/$slug")({
     };
   },
   component: ProjectPage,
-  notFoundComponent: () => <div>Project not found</div>,
+  notFoundComponent: () => <NotFound title="Project not found" />,
 });
 
 function ProjectPage() {
@@ -48,15 +49,11 @@ function ProjectPage() {
   const sectionMotion = (delay = 0) => enterMotion({ reduceMotion, y: 10, duration: 0.28, delay });
 
   return (
-    <motion.main className="page-inset border-t border-dashed pt-8" {...pageMotion}>
+    <motion.main className="page-inset" {...pageMotion}>
       <motion.div className="mb-8" {...sectionMotion(0.04)}>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h1 className="page-title">{project.name}</h1>
-          <time className="font-mono text-sm text-muted-foreground">{project.year}</time>
-        </div>
-        <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
-          {project.description}
-        </p>
+        <h1 className="page-title">{project.name}</h1>
+        <p className="page-intro">{project.description}</p>
+        <time className="mt-3 block font-mono text-sm text-muted-foreground">{project.year}</time>
 
         <div className="mt-6 flex flex-wrap gap-2">
           {project.stack.map((tech) => (
