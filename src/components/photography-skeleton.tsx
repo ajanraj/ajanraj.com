@@ -32,8 +32,10 @@ export function PhotoIndexSkeleton() {
               <div className="trip-slice-photo">
                 <Skeleton className="size-full rounded-none" />
               </div>
-              <div className="trip-slice-name flex justify-center">
-                <TextSkeleton>{trip.name}</TextSkeleton>
+              <div className="trip-slice-name">
+                <div className="flex justify-center">
+                  <TextSkeleton>{trip.name}</TextSkeleton>
+                </div>
               </div>
             </div>
           );

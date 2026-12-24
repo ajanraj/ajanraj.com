@@ -21,6 +21,8 @@ export function PhotoImage({
   cover?: boolean;
 }) {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
+  // If the full version fails, the smaller one is still worth showing.
+  const [useFull, setUseFull] = useState(full);
   return (
     <div className={cn("photo-image", cover && "photo-image-cover")}>
       {full && status !== "error" ? (
@@ -41,10 +43,10 @@ export function PhotoImage({
           loading={full ? "eager" : "lazy"}
           decoding="async"
           onLoad={() => setStatus("loaded")}
-          onError={() => setStatus("error")}
+          onError={() => (useFull ? setUseFull(false) : setStatus("error"))}
           // Hotlink protection rejects other origins, including localhost, but allows no referrer.
           referrerPolicy="no-referrer"
-          src={full ? photo.fullSize : photo.thumbnail}
+          src={useFull ? photo.fullSize : photo.thumbnail}
         />
       )}
     </div>
