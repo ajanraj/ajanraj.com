@@ -1,5 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
+import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Photo } from "@/lib/photography/types";
 
@@ -183,6 +190,120 @@ export function PhotoGallery({ photos, name }: { photos: Photo[]; name: string }
   );
 }
 
+/** How far a photo enlarges from fitting the screen. Small originals stop sooner, to stay sharp. */
+const MAX_ZOOM = 4;
+const MIN_ZOOM = 2;
+const DOUBLE_TAP_MS = 300;
+const DRAG_THRESHOLD = 4;
+const PAN_STEP = 120;
+const PAN_KEYS = new Map([
+  ["ArrowLeft", { left: -PAN_STEP, top: 0 }],
+  ["ArrowRight", { left: PAN_STEP, top: 0 }],
+  ["ArrowUp", { left: 0, top: -PAN_STEP }],
+  ["ArrowDown", { left: 0, top: PAN_STEP }],
+]);
+
+interface Zoom {
+  width: number;
+  height: number;
+  /** The point to centre on, as fractions of the photo. */
+  x: number;
+  y: number;
+}
+
+/**
+ * Enlarges the open photo inside a scrolling frame, so touch, trackpad and wheel panning are native.
+ * Click or double-tap toggles it, and a mouse can drag. Moving to another photo resets it.
+ */
+function usePhotoZoom(photo: Photo) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState<{ name: string; zoom: Zoom } | null>(null);
+  const zoom = state?.name === photo.name ? state.zoom : null;
+  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const dragged = useRef(false);
+  const pointerType = useRef("mouse");
+  const lastTap = useRef(0);
+
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (!element || !zoom) return;
+    element.scrollLeft = zoom.x * zoom.width - element.clientWidth / 2;
+    element.scrollTop = zoom.y * zoom.height - element.clientHeight / 2;
+  }, [zoom]);
+  // The enlarged size is measured from the screen, so a rotation or resize starts over.
+  useEffect(() => {
+    const reset = () => setState(null);
+    window.addEventListener("resize", reset);
+    return () => window.removeEventListener("resize", reset);
+  }, []);
+
+  const toggle = (point?: { clientX: number; clientY: number }) => {
+    if (zoom) return setState(null);
+    const element = frame.current;
+    const image = element?.querySelector("img");
+    if (!element || !image?.naturalWidth) return;
+    const width = photo.width ?? image.naturalWidth;
+    const height = photo.height ?? image.naturalHeight;
+    const box = element.getBoundingClientRect();
+    const fit = Math.min(box.width / width, box.height / height);
+    const scale = fit * Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, 1 / fit));
+    const fraction = (offset: number, fitted: number) =>
+      Math.min(1, Math.max(0, 0.5 + offset / fitted));
+    setState({
+      name: photo.name,
+      zoom: {
+        width: width * scale,
+        height: height * scale,
+        x: point ? fraction(point.clientX - box.left - box.width / 2, width * fit) : 0.5,
+        y: point ? fraction(point.clientY - box.top - box.height / 2, height * fit) : 0.5,
+      },
+    });
+  };
+  const pan = (key: string) => {
+    const step = PAN_KEYS.get(key);
+    if (!zoom || !step) return false;
+    frame.current?.scrollBy(step);
+    return true;
+  };
+  const frameProps: ComponentProps<"div"> = {
+    ref: frame,
+    onDragStart: (event) => event.preventDefault(),
+    onPointerDown: (event) => {
+      pointerType.current = event.pointerType;
+      dragged.current = false;
+      if (!zoom || event.pointerType !== "mouse" || event.button !== 0) return;
+      const { scrollLeft: left, scrollTop: top } = event.currentTarget;
+      drag.current = { x: event.clientX, y: event.clientY, left, top };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerMove: (event) => {
+      const start = drag.current;
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (Math.hypot(dx, dy) > DRAG_THRESHOLD) dragged.current = true;
+      if (dragged.current)
+        event.currentTarget.scrollTo({ left: start.left - dx, top: start.top - dy });
+    },
+    onPointerUp: () => {
+      drag.current = null;
+    },
+    onPointerCancel: () => {
+      drag.current = null;
+    },
+    onClick: (event) => {
+      if (dragged.current) return;
+      if (pointerType.current !== "mouse") {
+        const isDoubleTap = event.timeStamp - lastTap.current < DOUBLE_TAP_MS;
+        lastTap.current = isDoubleTap ? 0 : event.timeStamp;
+        if (!isDoubleTap) return;
+      }
+      toggle(event);
+    },
+  };
+  return { zoom, toggle, pan, frameProps };
+}
+
 function PhotoViewer({
   photos,
   name,
@@ -199,6 +320,7 @@ function PhotoViewer({
   onMove: (direction: number) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     const element = dialog.current;
@@ -206,6 +328,8 @@ function PhotoViewer({
     const scroll = { x: window.scrollX, y: window.scrollY };
     const previous = document.body.style.overflow;
     element.showModal();
+    // Opening focuses the first control, which is Zoom.
+    closeButton.current?.focus();
     document.body.style.overflow = "hidden";
     return () => {
       element.close();
@@ -215,6 +339,7 @@ function PhotoViewer({
     };
   }, [restoreFocus]);
   const active = photos[activeIndex];
+  const { zoom, toggle, pan, frameProps } = usePhotoZoom(active);
   return (
     <dialog
       ref={dialog}
@@ -237,6 +362,10 @@ function PhotoViewer({
             first.focus();
           }
         }
+        if (pan(event.key)) {
+          event.preventDefault();
+          return;
+        }
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
           event.preventDefault();
           if (photos.length > 1) onMove(event.key === "ArrowLeft" ? -1 : 1);
@@ -245,22 +374,33 @@ function PhotoViewer({
     >
       <header className="flex items-center justify-between gap-4">
         <p className="page-heading text-2xl truncate">{name}</p>
-        <button
-          type="button"
-          className="viewer-control"
-          onClick={onClose}
-          aria-label="Close photo viewer"
-          autoFocus
-        >
-          <X size={20} />
-          <span>Close</span>
-        </button>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            className="viewer-control"
+            onClick={() => toggle()}
+            aria-label={zoom ? "Zoom out" : "Zoom in"}
+          >
+            {zoom ? <ZoomOut size={20} /> : <ZoomIn size={20} />}
+          </button>
+          <button
+            type="button"
+            className="viewer-control"
+            onClick={onClose}
+            aria-label="Close photo viewer"
+            ref={closeButton}
+          >
+            <X size={20} />
+            <span>Close</span>
+          </button>
+        </div>
       </header>
       <div
-        className="photo-viewer-image"
+        {...frameProps}
+        className={cn("photo-viewer-image", zoom && "photo-viewer-zoomed")}
         onTouchStart={(event) => {
           touch.current =
-            event.touches.length === 1
+            event.touches.length === 1 && !zoom
               ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
               : null;
         }}
@@ -278,7 +418,14 @@ function PhotoViewer({
           if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) onMove(dx < 0 ? 1 : -1);
         }}
       >
-        <PhotoImage photo={active} full key={active.name} />
+        <div
+          className="photo-viewer-frame"
+          style={zoom ? { width: zoom.width, height: zoom.height } : undefined}
+        >
+          <PhotoImage photo={active} full key={active.name} />
+          {/* Covers the smaller version once it arrives. If it fails, that version stays. */}
+          {zoom && <img alt="" referrerPolicy="no-referrer" src={active.zoom} />}
+        </div>
       </div>
       <footer className="flex items-center justify-between gap-3">
         {photos.length > 1 && (
