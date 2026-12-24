@@ -88,7 +88,7 @@ function PhotoCollection({
       <>
         <IndexTitle />
         {data.trips.some((item) => item.count > 0) ? (
-          <TripIndex data={data} scrollToHash={loadedLate} />
+          <TripIndex data={data} findPhotos={findPhotos} scrollToHash={loadedLate} />
         ) : (
           <div className="mt-10">
             <PhotoGallery photos={findPhotos(data.unorganized)} name="Photos" />
@@ -144,11 +144,18 @@ function IndexTitle() {
   return <h1 className="page-title sm:text-6xl lg:text-7xl">Photos</h1>;
 }
 
-function TripIndex({ data, scrollToHash }: { data: PhotoInventory; scrollToHash: boolean }) {
+function TripIndex({
+  data,
+  findPhotos,
+  scrollToHash,
+}: {
+  data: PhotoInventory;
+  findPhotos: (names: string[]) => Photo[];
+  scrollToHash: boolean;
+}) {
   useEffect(() => {
     if (scrollToHash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
   }, [scrollToHash]);
-  const findPhotos = photoFinder(data);
   const trips = data.trips.filter((trip) => trip.count > 0);
   return (
     <div className="trip-index">

@@ -334,9 +334,12 @@ html {
   grid-column: 5 / span 2;
 }
 @container (max-width: 560px) {
-  .trip-horizon {
-    margin-inline: -16px;
-    padding-inline: 16px;
+  /* Touch screens only: a scrollbar that takes up space would make this wider than the page. */
+  @media (hover: none) {
+    .trip-horizon {
+      margin-inline: -16px;
+      padding-inline: 16px;
+    }
   }
   .trip-slice {
     flex: 0 0 5.75rem;

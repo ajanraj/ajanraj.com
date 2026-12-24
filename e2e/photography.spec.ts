@@ -89,6 +89,8 @@ test("keyboard journey loops, updates cameras, traps focus and restores the orig
   await fixture(page);
   await page.goto("/photos");
   await page.getByRole("link", { name: "8 photos from A quiet journey" }).click();
+  // The index previews the same photos, so wait for the trip page before choosing one.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A quiet journey");
   const trigger = page.getByRole("button", { name: "Open Composition 1 in A quiet journey" });
   await trigger.focus();
   const scroll = await page.evaluate(() => scrollY);
@@ -161,6 +163,8 @@ test("touch swipe, single photos, empty trips, retry and reduced motion", async 
   await expect(page.getByRole("alert")).toContainText("Photographs could not be loaded.");
   await page.getByRole("button", { name: "Retry" }).click();
   await page.getByRole("link", { name: "8 photos from A quiet journey" }).click();
+  // The index previews the same photos, so wait for the trip page before choosing one.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A quiet journey");
   await page.getByRole("button", { name: "Open Composition 1 in A quiet journey" }).tap();
   const viewer = page.getByRole("dialog");
   expect(await viewer.evaluate((element) => getComputedStyle(element).animationName)).toBe("none");

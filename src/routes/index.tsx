@@ -33,7 +33,7 @@ let lastContributionsResponse: ContributionsResponse | null = null;
 async function fetchContributions(): Promise<ContributionsResponse | null> {
   try {
     const url = new URL(`/v4/${username}`, "https://github-contributions-api.jogruber.de");
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
     if (!response.ok) throw new Error(`GitHub contributions API returned ${response.status}`);
     lastContributionsResponse = contributionsResponseSchema.parse(await response.json());
   } catch (error) {

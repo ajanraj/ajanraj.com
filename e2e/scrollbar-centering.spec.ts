@@ -31,3 +31,21 @@ for (const width of [640, 780, 1280]) {
     }
   });
 }
+
+test("the trip strip fits a narrow window with a scrollbar", async ({ page }) => {
+  const photo = { name: "a.jpg", thumbnail: "", fullSize: "", original: "", size: 1, alt: "A" };
+  const trip = { name: "Trip", cover: "a.jpg", count: 1, photoNames: ["a.jpg"] };
+  const trips = Array.from({ length: 8 }, (_, index) => ({ ...trip, id: `trip-${index}` }));
+  await page.route("**/api/photos", (route) =>
+    route.fulfill({ json: { photos: [photo], trips, unorganized: [], warnings: [] } }),
+  );
+  await page.setViewportSize({ width: 480, height: 600 });
+  await page.goto("/photos");
+  await expect(page.getByRole("navigation", { name: "Trips" })).toBeVisible();
+  const root = await page.evaluate(() => ({
+    scrollbar: window.innerWidth - document.documentElement.clientWidth,
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  }));
+  expect(root.scrollbar).toBeGreaterThan(0);
+  expect(root.overflow).toBe(0);
+});
