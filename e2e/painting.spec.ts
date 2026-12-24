@@ -77,3 +77,42 @@ test.describe("on a narrow phone", () => {
     expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
   });
 });
+
+test("rain only falls where the picture is already painted", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("painting", JSON.stringify({ light: "day", weather: "rain" }));
+  });
+  await page.goto("/gear?view=painting");
+  const canvases = page.getByRole("dialog").locator("canvas");
+  await expect(canvases).toHaveCount(2);
+  // Follow the first sweep, looking for rain in columns that have hardly any paint yet.
+  const seen = await canvases.first().evaluate(async (paint: HTMLCanvasElement) => {
+    const air = paint.nextElementSibling;
+    if (!(air instanceof HTMLCanvasElement)) throw new Error("The canvas for the rain is missing");
+    const covered = (canvas: HTMLCanvasElement, x: number, width: number) => {
+      const pixels = canvas.getContext("2d")?.getImageData(x, 0, width, canvas.height).data ?? [];
+      let count = 0;
+      for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 8) count++;
+      return count / (pixels.length / 4);
+    };
+    const result = { halfPainted: 0, rainOnBare: 0, rainAtEnd: 0 };
+    const deadline = performance.now() + 20_000;
+    while (performance.now() < deadline) {
+      await new Promise(requestAnimationFrame);
+      const width = Math.floor(paint.width / 8);
+      const columns = Array.from({ length: 8 }, (_, i) => ({
+        paint: covered(paint, i * width, width),
+        rain: covered(air, i * width, width),
+      }));
+      const bare = columns.filter((column) => column.paint < 0.5);
+      if (bare.length > 0 && bare.length < 8) result.halfPainted++;
+      result.rainOnBare += bare.filter((column) => column.rain > 0).length;
+      result.rainAtEnd = columns.filter((column) => column.rain > 0).length;
+      if (result.rainAtEnd === 8) break;
+    }
+    return result;
+  });
+  expect(seen.halfPainted).toBeGreaterThan(0);
+  expect(seen.rainOnBare).toBe(0);
+  expect(seen.rainAtEnd).toBe(8);
+});

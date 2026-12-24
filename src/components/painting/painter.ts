@@ -6,7 +6,8 @@ import { SPAN, type Subject } from "./subject";
  * The canvas is never cleared. Every frame a few strokes are taken from the scene as it is at that
  * moment (drifting clouds, wind, light on the water) and laid over what is already there. A new
  * scene is brushed across the old one from left to right. Things too quick for a brush (rain, snow,
- * birds, stars) are drawn afresh each frame on a second canvas in front.
+ * birds, stars) are drawn afresh each frame on a second canvas in front, but only where the scene they
+ * belong to is painted: it never rains on bare canvas.
  */
 export const LIGHTS = ["day", "golden", "night"] as const;
 export const WEATHERS = ["clear", "mist", "rain", "snow"] as const;
@@ -36,6 +37,14 @@ interface View extends Scene {
   top: number;
   sunX: number;
   sunY: number;
+}
+
+/** A raindrop or a snowflake. Those further off are smaller and slower. */
+interface Flake {
+  x: number;
+  y: number;
+  near: number;
+  phase: number;
 }
 
 const SWEEP_SECONDS = 2.1;
@@ -104,7 +113,10 @@ export class Painter {
   private previous: View | null = null;
   private time = 0;
   private startedAt = 0;
-  private flakes: { x: number; y: number; near: number; phase: number }[] = [];
+  /** How far across there has ever been paint, as a fraction of the width. */
+  private painted = 0;
+  private readonly rain: Flake[] = [];
+  private readonly snow: Flake[] = [];
   private birds: { x: number; y: number; speed: number; phase: number; size: number }[] = [];
   private frame = 0;
   private lastFrame = 0;
@@ -171,7 +183,6 @@ export class Painter {
         : Math.max(skyEnds * 0.34, 26);
     this.previous = this.current;
     this.current = { ...scene, zoomX, zoomY, left, top, sunX, sunY };
-    if (this.previous?.weather !== scene.weather) this.flakes = [];
     this.startedAt = this.time;
   }
 
@@ -214,16 +225,40 @@ export class Painter {
     this.drawAir(step / 1000);
   };
 
+  /** Where the brush is, and up to where it has covered what was there before. */
+  private get sweep() {
+    const progress = ((this.time - this.startedAt) / SWEEP_SECONDS) * 1.15;
+    const front = progress * this.width;
+    return {
+      progress,
+      front,
+      covered: progress > 1.27 ? 2 * this.width : front - this.width * 0.16,
+    };
+  }
+
+  /** How much of a scene there is to see at a point across the canvas, from 0 to 1. */
+  private presence(view: View, x: number) {
+    const { front, covered } = this.sweep;
+    const edge = this.width * 0.1;
+    if (view === this.current) return 1 - smooth(covered - edge, covered, x);
+    const painted = this.painted * this.width;
+    return smooth(front, front + edge, x) * (1 - smooth(painted - edge, painted, x));
+  }
+
+  /** The same for everything both scenes have in common, like rain that goes on in another place. */
+  private presenceWhere(matches: (view: View) => boolean) {
+    const views = [this.current, this.previous].filter((view) => view !== null).filter(matches);
+    return (x: number) => views.reduce((most, view) => Math.max(most, this.presence(view, x)), 0);
+  }
+
   private step(milliseconds: number) {
     const { current, previous, width, height } = this;
     if (!current) return;
     this.time += milliseconds / 1000;
     const age = this.time - this.startedAt;
     const pace = (Math.min(2.2, (width * height) / TUNED_AREA) * milliseconds) / 16;
-    const progress = (age / SWEEP_SECONDS) * 1.15;
-    const front = progress * width;
-    // What the sweep has reached. Ahead of it the old picture is still kept alive.
-    const covered = progress > 1.27 ? Infinity : front - width * 0.16;
+    const { progress, front, covered } = this.sweep;
+    this.painted = Math.max(this.painted, covered / width);
 
     if (progress < 1.44) {
       const strokes = Math.ceil(190 * pace) + 6;
@@ -237,7 +272,8 @@ export class Painter {
     const rate = (age < SETTLED_SECONDS ? mix(330, 130, smooth(2, 6, age)) : 90) * pace;
     for (let i = 0; i < rate; i++) {
       const x = Math.random() * width;
-      const view = x < covered ? current : previous;
+      // Ahead of the sweep the old picture is still kept alive, as far as there is one.
+      const view = x < covered ? current : x < this.painted * width ? previous : null;
       if (view) this.stroke(view, x, Math.random() * height, 1);
       if (i % 5 < 2) this.sharpen(current, covered);
     }
@@ -485,30 +521,37 @@ export class Painter {
   }
 
   private drawAir(seconds: number) {
-    const { air, current, width, height } = this;
+    const { air, current, previous, width, height } = this;
     air.clearRect(0, 0, width, height);
     if (!current) return;
-    const { weather, light } = current;
-    if (weather === "rain" || weather === "snow") this.drawFalling(weather, seconds);
-    if (weather !== "clear") return;
-    if (light === "night") this.drawStars(current);
-    if (light !== "day") this.drawSun(current);
-    if (light !== "night" && !this.framing.strip) this.drawBirds(seconds);
+    this.drawFalling("rain", seconds);
+    this.drawFalling("snow", seconds);
+    for (const view of [previous, current]) {
+      if (view?.weather !== "clear") continue;
+      if (view.light === "night") this.drawStars(view);
+      if (view.light !== "day") this.drawSun(view);
+    }
+    if (!this.framing.strip) this.drawBirds(seconds);
+    air.globalAlpha = 1;
   }
 
   private drawFalling(weather: "rain" | "snow", seconds: number) {
-    const { air, width, height, unit, time } = this;
+    const { air, current, previous, width, height, unit, time } = this;
+    if (current?.weather !== weather && previous?.weather !== weather) return;
+    const presence = this.presenceWhere((view) => view.weather === weather);
+    const flakes = this[weather];
     const count = Math.ceil(140 * Math.min(1.8, (width * height) / TUNED_AREA));
-    while (this.flakes.length < count)
-      this.flakes.push({
+    while (flakes.length < count)
+      flakes.push({
         x: Math.random() * width,
         y: Math.random() * height,
         near: 0.4 + Math.random() * 0.6,
         phase: Math.random() * 9,
       });
-    this.flakes.length = count;
-    for (const flake of this.flakes) {
+    flakes.length = count;
+    for (const flake of flakes) {
       const { near } = flake;
+      air.globalAlpha = presence(flake.x);
       if (weather === "rain") {
         flake.y += seconds * 620 * near * unit;
         flake.x -= seconds * 130 * near * unit;
@@ -536,14 +579,14 @@ export class Painter {
 
   private drawStars(view: View) {
     const { air, width, height, unit, time } = this;
-    const appear = smooth(1.5, 3, time - this.startedAt);
     for (let star = 0; star < 90; star++) {
       const x = hash(star, 3) * width;
       const y = hash(star, 7) * height * 0.6;
       const skyEnds = (view.subject.skylineAt(view.left + x / view.zoomX) - view.top) * view.zoomY;
       if (y > skyEnds - 24 || Math.hypot(x - view.sunX, y - view.sunY) < 34 * unit) continue;
       const twinkle = Math.sin(time * (0.6 + hash(star, 1)) + star) ** 2;
-      air.fillStyle = `rgba(240,244,255,${(0.35 + 0.5 * twinkle) * appear})`;
+      air.globalAlpha = this.presence(view, x);
+      air.fillStyle = `rgba(240,244,255,${0.35 + 0.5 * twinkle})`;
       air.beginPath();
       air.arc(x, y, (0.5 + hash(star, 9) * 0.9) * unit, 0, 2 * Math.PI);
       air.fill();
@@ -553,7 +596,6 @@ export class Painter {
   private drawSun(view: View) {
     const { air, unit } = this;
     const radius = (this.framing.strip ? 8 : 14) * unit;
-    const appear = smooth(1.2, 3, this.time - this.startedAt);
     const colour = view.light === "night" ? "250,247,232" : "255,248,222";
     const disc = air.createRadialGradient(
       view.sunX,
@@ -563,8 +605,9 @@ export class Painter {
       view.sunY,
       radius * 1.25,
     );
-    disc.addColorStop(0, `rgba(${colour},${appear})`);
+    disc.addColorStop(0, `rgba(${colour},1)`);
     disc.addColorStop(1, `rgba(${colour},0)`);
+    air.globalAlpha = this.presence(view, view.sunX);
     air.fillStyle = disc;
     air.beginPath();
     air.arc(view.sunX, view.sunY, radius * 1.25, 0, 2 * Math.PI);
@@ -573,6 +616,9 @@ export class Painter {
 
   private drawBirds(seconds: number) {
     const { air, width, height, unit, time } = this;
+    const presence = this.presenceWhere(
+      (view) => view.weather === "clear" && view.light !== "night",
+    );
     if (!this.birds.length)
       this.birds = Array.from({ length: 4 }, () => ({
         x: Math.random() * width,
@@ -589,6 +635,7 @@ export class Painter {
       const flap = Math.sin(time * (4 + bird.size) + bird.phase) * 3.4;
       const wing = 6 * bird.size * unit;
       const lift = 3 * bird.size;
+      air.globalAlpha = presence(x);
       air.lineWidth = 1.35 * unit * bird.size;
       air.beginPath();
       air.moveTo(x - wing, y - flap);
