@@ -67,6 +67,8 @@ export function FullView({
         bar: bar.current,
       };
     if ((first && grown) || !page || !full) return;
+    // A second Escape while it shrinks makes Chrome close the dialog itself.
+    if (present && !dialog.current?.open) dialog.current?.showModal();
     if (moving.current.length > 0) {
       // Closed before it was fully open, or the other way round.
       for (const animation of moving.current) animation.reverse();
