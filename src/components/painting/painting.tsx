@@ -95,14 +95,23 @@ const useTabHidden = () =>
     () => false,
   );
 
+const WHOLE = [0, 1] as const;
+
 /** One of my photos, being painted. */
 export function Painting({
   place,
   horizon,
   strip,
   paused: covered = false,
+  seen = WHOLE,
   className,
-}: Framing & { place: Place; paused?: boolean; className?: string }) {
+}: Framing & {
+  place: Place;
+  paused?: boolean;
+  /** The part the page shows, from its top to its bottom as fractions of the height. */
+  seen?: readonly [number, number];
+  className?: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   // Defer attaching paused background paintings (e.g. behind an initial full-screen view) until unpaused.
   const [activated, setActivated] = useState(!covered);
@@ -227,6 +236,12 @@ export function Painting({
     sizes.observe(element);
     return () => sizes.disconnect();
   }, [activated, horizon, strip, attempt]);
+
+  useEffect(() => {
+    if (!activated) return;
+    if (getSharedWorker() && idRef.current) sendWorker({ type: "see", id: idRef.current, seen });
+    else if (localRef.current) localRef.current.engine.seen = seen;
+  }, [activated, seen, attempt]);
 
   // Wait for pageReady(), then load and show the requested scene
   useEffect(() => {
