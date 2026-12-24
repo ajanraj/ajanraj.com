@@ -10,6 +10,8 @@ export interface Place {
   /** Height of the photo when it is 420 wide. */
   height: number;
   horizon: number;
+  /** How far down a narrow strip the horizon sits, to keep what matters above it in view. */
+  stripHorizon: number;
   /** Water that shimmers and catches the sun or moon. */
   water: boolean;
   /** Where the sky ends, as [x, y] points. */
@@ -28,6 +30,7 @@ export const PLACES: Place[] = [
     name: "Margate",
     height: 560,
     horizon: 382,
+    stripHorizon: 0.72,
     water: true,
     skyline: [
       [0, 382],
@@ -59,6 +62,7 @@ export const PLACES: Place[] = [
     name: "Seven Sisters",
     height: 560,
     horizon: 220,
+    stripHorizon: 0.5,
     water: true,
     skyline: [
       [0, 206],
@@ -78,6 +82,7 @@ export const PLACES: Place[] = [
     name: "Snowdonia",
     height: 560,
     horizon: 287,
+    stripHorizon: 0.8,
     water: true,
     skyline: [
       [0, 235],
@@ -100,6 +105,7 @@ export const PLACES: Place[] = [
     name: "Cornwall",
     height: 560,
     horizon: 217,
+    stripHorizon: 0.16,
     water: true,
     skyline: [
       [0, 216],
@@ -112,6 +118,7 @@ export const PLACES: Place[] = [
     name: "Peak District",
     height: 630,
     horizon: 264,
+    stripHorizon: 0.42,
     water: false,
     skyline: [
       [0, 254],
@@ -128,6 +135,7 @@ export const PLACES: Place[] = [
     name: "Highlands",
     height: 560,
     horizon: 316,
+    stripHorizon: 0.76,
     water: false,
     skyline: [
       [0, 218],
@@ -147,3 +155,30 @@ export const PLACES: Place[] = [
     sun: 0.42,
   },
 ];
+
+/** The place each page is painted with. */
+const PAGES = new Map([
+  ["/", "margate"],
+  ["/writing", "cornwall"],
+  ["/projects", "highlands"],
+  ["/photos", "sisters"],
+  ["/gear", "snowdonia"],
+  ["/photos/trips/kent-coast", "margate"],
+  ["/photos/trips/cornwall", "cornwall"],
+  ["/photos/trips/snowdonia", "snowdonia"],
+  ["/photos/trips/peak-district", "peak-district"],
+  ["/photos/trips/edinburgh", "highlands"],
+]);
+
+/** Any other page, like a post or a project, gets a place of its own that never changes. */
+export function placeForPage(pathname: string): Place {
+  const path = pathname.replace(/(.)\/$/, "$1");
+  const chosen = PLACES.find((place) => place.id === PAGES.get(path));
+  if (chosen) return chosen;
+  // Not the place of the page it was opened from, so that moving there changes the picture.
+  const parent = PAGES.get(path.slice(0, path.lastIndexOf("/")));
+  const others = PLACES.filter((place) => place.id !== parent);
+  let sum = 0;
+  for (const letter of path) sum = (sum * 31 + (letter.codePointAt(0) ?? 0)) % 9973;
+  return others[sum % others.length];
+}

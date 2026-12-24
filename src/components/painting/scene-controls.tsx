@@ -11,19 +11,25 @@ const LIGHT_NAMES = {
 const WEATHER_NAMES = { clear: "clear", mist: "in mist", rain: "in the rain", snow: "in snow" };
 
 /** A caption for the painting whose words can be changed. */
-export function SceneControls() {
-  const { place, light, weather } = useSceneSettings();
+export function SceneControls({
+  place,
+  onPlaceChange,
+}: {
+  place: string;
+  onPlaceChange: (id: string) => void;
+}) {
+  const { light, weather } = useSceneSettings();
   return (
     <div
       role="group"
       aria-label="Change the painting"
-      className="page-inset flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm text-muted-foreground"
+      className="flex flex-wrap items-center gap-x-3 text-sm"
     >
       <Choice
         label="Place"
         value={place}
         options={PLACES.map(({ id, name }) => [id, name])}
-        onChange={(id) => changeScene({ place: id })}
+        onChange={onPlaceChange}
       />
       <Choice
         label="Light"
@@ -60,7 +66,7 @@ function Choice<Value extends string>({
         const chosen = options.find(([id]) => id === event.target.value);
         if (chosen) onChange(chosen[0]);
       }}
-      className="field-sizing-content min-h-9 cursor-pointer border-b border-dashed border-border bg-transparent pr-1 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      className="field-sizing-content min-h-9 cursor-pointer border-b border-dashed border-border bg-transparent pr-1 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
     >
       {options.map(([id, name]) => (
         <option key={id} value={id} className="bg-card text-card-foreground">

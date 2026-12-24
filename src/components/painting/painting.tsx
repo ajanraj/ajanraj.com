@@ -2,21 +2,27 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Painter, type Framing } from "./painter";
-import { PLACES } from "./places";
+import type { Place } from "./places";
 import { lightAt, useSceneSettings } from "./scene-settings";
 import { loadSubject } from "./subject";
 
 /** Time given to a still picture per frame, so preparing it never blocks the page. */
 const STILL_BUDGET_MS = 12;
 
-/** One of my photos, being painted. Every painting on the page shows the same scene. */
-export function Painting({ horizon, strip, className }: Framing & { className?: string }) {
+/** One of my photos, being painted. */
+export function Painting({
+  place,
+  horizon,
+  strip,
+  paused = false,
+  className,
+}: Framing & { place: Place; paused?: boolean; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const paintLayer = useRef<HTMLCanvasElement>(null);
   const airLayer = useRef<HTMLCanvasElement>(null);
   const painter = useRef<Painter | null>(null);
   const visible = useRef(false);
-  const { place, light, weather } = useSceneSettings();
+  const { light, weather } = useSceneSettings();
   const still = useReducedMotion();
 
   useEffect(() => {
@@ -36,8 +42,7 @@ export function Painting({ horizon, strip, className }: Framing & { className?: 
   useEffect(() => {
     const element = box.current;
     const current = painter.current;
-    const chosen = PLACES.find((item) => item.id === place);
-    if (!element || !current || !chosen) return;
+    if (!element || !current) return;
     let cancelled = false;
     let frame = 0;
     const finishStill = () => {
@@ -45,7 +50,7 @@ export function Painting({ horizon, strip, className }: Framing & { className?: 
       if (current.finished) element.style.opacity = "1";
       else frame = requestAnimationFrame(finishStill);
     };
-    loadSubject(chosen)
+    loadSubject(place)
       .then((subject) => {
         if (cancelled) return;
         current.show({
@@ -69,7 +74,7 @@ export function Painting({ horizon, strip, className }: Framing & { className?: 
   useEffect(() => {
     const element = box.current;
     const current = painter.current;
-    if (!element || !current || still) return;
+    if (!element || !current || still || paused) return;
     element.style.opacity = "1";
     const observer = new IntersectionObserver(([entry]) => {
       visible.current = entry.isIntersecting;
@@ -79,9 +84,10 @@ export function Painting({ horizon, strip, className }: Framing & { className?: 
     observer.observe(element);
     return () => {
       observer.disconnect();
+      visible.current = false;
       current.stop();
     };
-  }, [still]);
+  }, [still, paused]);
 
   return (
     <div ref={box} aria-hidden="true" className={cn("relative w-full overflow-hidden", className)}>

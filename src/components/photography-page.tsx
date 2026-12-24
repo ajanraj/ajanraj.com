@@ -1,8 +1,11 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Link, type LinkProps } from "@tanstack/react-router";
+import { Maximize2 } from "lucide-react";
+import { Link, useNavigate, useSearch, type LinkProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PhotoGallery, PhotoPreview, PREVIEW_COUNT } from "./photo-gallery";
 import { knownTripName, PhotoCollectionSkeleton, PhotoIndexSkeleton } from "./photography-skeleton";
+import { FullView } from "./painting/full-view";
+import { placeForPage } from "./painting/places";
 import { Skeleton } from "./ui/skeleton";
 import type { Photo, PhotoInventory } from "@/lib/photography/types";
 
@@ -33,7 +36,12 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
         </Link>
       )}
       {/* In the reading column like every other page. Only the photos below it are wider. */}
-      {(index || isError) && <h1 className="page-title">Photos</h1>}
+      {(index || isError) && (
+        <div className="flex items-end justify-between gap-4">
+          <h1 className="page-title">Photos</h1>
+          {index && <PaintingToggle />}
+        </div>
+      )}
       <div className={index ? "photography-wide" : undefined}>
         {isPending ? (
           <>
@@ -75,6 +83,31 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
         distributed without permission.
       </p>
     </main>
+  );
+}
+
+/** Turns the whole page into the painting and back. */
+function PaintingToggle() {
+  const navigate = useNavigate();
+  const open = useSearch({ strict: false, select: ({ view }) => view === "painting" });
+  return (
+    <>
+      <Link
+        to="/photos"
+        search={{ view: "painting" }}
+        resetScroll={false}
+        className="mb-1 flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <Maximize2 aria-hidden="true" size={16} />
+        Full painting
+      </Link>
+      {open && (
+        <FullView
+          start={placeForPage("/photos")}
+          onClose={() => void navigate({ to: "/photos", replace: true, resetScroll: false })}
+        />
+      )}
+    </>
   );
 }
 

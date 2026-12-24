@@ -23,14 +23,15 @@ export interface Scene {
 export interface Framing {
   /** How far down the canvas the horizon should sit, as a fraction. */
   horizon: number;
-  /** Narrow strips use a finer brush and leave out the birds. */
+  /** A narrow strip has a finer brush and no birds, and squeezes more of the photo into its height. */
   strip: boolean;
 }
 
 /** A scene as it falls on a canvas of a certain size. */
 interface View extends Scene {
-  /** Screen pixels per unit of the 420-wide measurements. */
-  zoom: number;
+  /** Screen pixels per unit of the 420-wide measurements, across and down. */
+  zoomX: number;
+  zoomY: number;
   left: number;
   top: number;
   sunX: number;
@@ -41,6 +42,9 @@ const SWEEP_SECONDS = 2.1;
 const SETTLED_SECONDS = 6;
 /** Once a picture is done it only needs to stay alive, so it is painted at half the frame rate. */
 const SETTLED_FRAME_MS = 32;
+/** How much of a photo a strip tries to show from top to bottom, and how far it may squeeze it. */
+const STRIP_SPAN = 96;
+const MOST_SQUEEZE = 2.2;
 /** The canvas size the stroke counts were tuned on. */
 const TUNED_AREA = 728 * 455;
 
@@ -95,6 +99,7 @@ export class Painter {
   private height = 0;
   /** The size of a stroke, by the size of the canvas. */
   private unit = 1;
+  private scene: Scene | null = null;
   private current: View | null = null;
   private previous: View | null = null;
   private time = 0;
@@ -137,27 +142,33 @@ export class Painter {
     this.width = width;
     this.height = height;
     this.unit = framing.strip ? 0.8 : clamp(Math.sqrt(width * height) / 620, 0.72, 1.6);
-    if (this.current) this.show(this.current);
+    if (this.scene) this.show(this.scene);
   }
 
   show(scene: Scene) {
-    if (!this.width) return;
+    this.scene = scene;
+    // Without a size yet, it is shown as soon as there is one.
+    if (!this.width || !this.height) return;
     const { subject } = scene;
-    const zoom = Math.max(this.width / SPAN, this.height / subject.place.height);
-    const left = (SPAN - this.width / zoom) / 2;
+    const zoomX = Math.max(this.width / SPAN, this.height / subject.place.height);
+    const squeeze = this.framing.strip
+      ? clamp((zoomX * STRIP_SPAN) / this.height, 1, MOST_SQUEEZE)
+      : 1;
+    const zoomY = zoomX / squeeze;
+    const left = (SPAN - this.width / zoomX) / 2;
     const top = clamp(
-      subject.place.horizon - (this.framing.horizon * this.height) / zoom,
+      subject.place.horizon - (this.framing.horizon * this.height) / zoomY,
       0,
-      subject.place.height - this.height / zoom,
+      subject.place.height - this.height / zoomY,
     );
     const sunX = this.width * subject.place.sun;
-    const skyEnds = (subject.skylineAt(left + sunX / zoom) - top) * zoom;
+    const skyEnds = (subject.skylineAt(left + sunX / zoomX) - top) * zoomY;
     const sunY =
       scene.light === "golden"
         ? skyEnds - (this.framing.strip ? 14 : 34) * this.unit
         : Math.max(skyEnds * 0.34, 26);
     this.previous = this.current;
-    this.current = { ...scene, zoom, left, top, sunX, sunY };
+    this.current = { ...scene, zoomX, zoomY, left, top, sunX, sunY };
     if (this.previous?.weather !== scene.weather) this.flakes = [];
     this.startedAt = this.time;
   }
@@ -239,8 +250,8 @@ export class Painter {
 
   private indexAt(view: View, x: number, y: number) {
     const { width, height, scale } = view.subject;
-    const column = clamp(((view.left + x / view.zoom) * scale) | 0, 0, width - 1);
-    const row = clamp(((view.top + y / view.zoom) * scale) | 0, 0, height - 1);
+    const column = clamp(((view.left + x / view.zoomX) * scale) | 0, 0, width - 1);
+    const row = clamp(((view.top + y / view.zoomY) * scale) | 0, 0, height - 1);
     return row * width + column;
   }
 
@@ -249,8 +260,8 @@ export class Painter {
     const { look, time } = this;
     const { subject, weather } = view;
     const { place } = subject;
-    let u = clamp(view.left + x / view.zoom, 0, SPAN - 1);
-    let v = clamp(view.top + y / view.zoom, 0, place.height - 1);
+    let u = clamp(view.left + x / view.zoomX, 0, SPAN - 1);
+    let v = clamp(view.top + y / view.zoomY, 0, place.height - 1);
     const depth = v;
     const skyEnds = subject.skylineAt(u);
     const cloudsEnd = subject.cloudlineAt(u);
@@ -258,7 +269,7 @@ export class Painter {
       place.tower !== undefined &&
       u > place.tower[0] &&
       u < place.tower[1] &&
-      v < cloudsEnd &&
+      v < place.horizon - 2 &&
       subject.light[this.indexAt(view, x, y)] > 0.33;
     const sky = v < skyEnds - 1 || besideTower;
     if (sky) {
@@ -369,7 +380,7 @@ export class Painter {
       if (night) look.blend(176, 196, 232, glow * 0.55);
       else look.blend(255, 226, 168, glow * 0.85);
     } else if (look.ground === "water") {
-      const below = y - (view.subject.place.horizon - view.top) * view.zoom;
+      const below = y - (view.subject.place.horizon - view.top) * view.zoomY;
       const spread = (8 + below * 0.24) * unit;
       const path =
         Math.exp(-(((x - view.sunX) / spread) ** 2)) *
@@ -399,8 +410,8 @@ export class Painter {
     const i = this.indexAt(view, x, y);
     const { r, g, b, ground } = this.see(view, x, y);
     const calm = 1 - clamp(subject.detail[i] * 13);
-    const u = view.left + x / view.zoom;
-    const loose = noise(u * 0.03, (view.top + y / view.zoom) * 0.03) - 0.5;
+    const u = view.left + x / view.zoomX;
+    const loose = noise(u * 0.03, (view.top + y / view.zoomY) * 0.03) - 0.5;
 
     let size: number;
     let length: number;
@@ -421,8 +432,11 @@ export class Painter {
       length = mix(7, 24, calm);
       // Along whatever is there; where nothing leads the brush, loosely, swaying with the wind.
       const free = loose * 1.6 + (Math.random() < 0.5 ? 0 : 0.5);
-      angle =
-        mix(free, subject.angle[i], subject.grain[i]) + Math.sin(time * 1.1 + u * 0.05) * 0.14;
+      const along = Math.atan2(
+        Math.sin(subject.angle[i]) * view.zoomY,
+        Math.cos(subject.angle[i]) * view.zoomX,
+      );
+      angle = mix(free, along, subject.grain[i]) + Math.sin(time * 1.1 + u * 0.05) * 0.14;
       limit = 75;
     }
     if (broad > 1.5) limit = 264;
@@ -520,7 +534,7 @@ export class Painter {
     for (let star = 0; star < 90; star++) {
       const x = hash(star, 3) * width;
       const y = hash(star, 7) * height * 0.6;
-      const skyEnds = (view.subject.skylineAt(view.left + x / view.zoom) - view.top) * view.zoom;
+      const skyEnds = (view.subject.skylineAt(view.left + x / view.zoomX) - view.top) * view.zoomY;
       if (y > skyEnds - 24 || Math.hypot(x - view.sunX, y - view.sunY) < 34 * unit) continue;
       const twinkle = Math.sin(time * (0.6 + hash(star, 1)) + star) ** 2;
       air.fillStyle = `rgba(240,244,255,${(0.35 + 0.5 * twinkle) * appear})`;

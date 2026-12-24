@@ -14,7 +14,7 @@ import { TanStackDevtools } from "@tanstack/react-devtools";
 import Nav from "@/components/nav";
 import Footer from "@/components/footer";
 import { Painting } from "@/components/painting/painting";
-import { SceneControls } from "@/components/painting/scene-controls";
+import { placeForPage } from "@/components/painting/places";
 
 import TanStackQueryDevtools from "@/integrations/tanstack-query/devtools";
 
@@ -108,7 +108,10 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 });
 
 function RootComponent() {
-  const home = useLocation({ select: ({ pathname }) => pathname === "/" });
+  const pathname = useLocation({ select: (location) => location.pathname });
+  // Behind the full view, these would be painted for nobody.
+  const covered = useLocation({ select: ({ search }) => search.view === "painting" });
+  const place = placeForPage(pathname);
   return (
     <html lang="en" className="dark">
       <head>
@@ -118,27 +121,26 @@ function RootComponent() {
         {/* Keeps first-load entrances from moving for visitors who prefer reduced motion. */}
         <MotionConfig reducedMotion="user">
           <Painting
-            horizon={home ? 0.56 : 0.62}
-            strip={!home}
-            className={
-              home
-                ? "h-[clamp(20rem,62svh,40rem)] mask-b-from-80%"
-                : "h-24 mask-b-from-50% sm:h-[150px]"
-            }
+            place={place}
+            horizon={place.stripHorizon}
+            strip
+            paused={covered}
+            className="h-24 mask-b-from-60% sm:h-[150px]"
           />
           {/* 100vw includes the scrollbar and 100% doesn't, so taking the difference out of the right
             padding keeps the column centered in the window whether or not a scrollbar is showing. */}
           <div className="flex-1 pr-[calc(1rem-(100vw-100%))] pl-4 md:pr-[calc(2.5rem-(100vw-100%))] md:pl-10">
             <div className="mx-auto max-w-[46rem] md:max-w-[43rem]">
               <Nav />
-              {home && <SceneControls />}
               <Outlet />
               <Footer />
             </div>
           </div>
           <Painting
+            place={place}
             horizon={0.4}
             strip={false}
+            paused={covered}
             className="h-[300px] mask-t-from-50% md:h-[450px]"
           />
         </MotionConfig>
