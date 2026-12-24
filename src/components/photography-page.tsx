@@ -26,19 +26,29 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
   });
   // On a direct visit the trips arrive after the router has already tried to find the linked one.
   const [loadedLate] = useState(isPending);
+  const trip = data?.trips.find((item) => item.id === tripId);
+  // Until the photos load, only trips from our own list have a name to show.
+  const tripTitle = data
+    ? (trip?.name ?? "Trip not found")
+    : (knownTripName(tripId) ?? (isError ? "Photos" : <TextSkeleton>Photographs</TextSkeleton>));
   return (
     <main className="page-inset">
       {/* In the reading column like every other page. Only the photos below it are wider. */}
       {index && <h1 className="page-title">Photos</h1>}
-      {!index && (isPending || isError) && (
+      {!index && (
         <CollectionHeader
           tripId={tripId}
-          title={
-            (other ? OTHER_PHOTOS : knownTripName(tripId)) ?? (
-              <TextSkeleton>Photographs</TextSkeleton>
+          title={other ? OTHER_PHOTOS : tripTitle}
+          details={
+            trip ? (
+              <p>
+                {trip.startDate && trip.endDate && `${trip.startDate} – ${trip.endDate} · `}
+                {photoCount(trip.count)}
+              </p>
+            ) : (
+              isPending && tripId && <TextSkeleton>10 photos</TextSkeleton>
             )
           }
-          details={isPending && tripId && <TextSkeleton>10 photos</TextSkeleton>}
         />
       )}
       <div className={index && !isError ? "photography-wide" : undefined}>
@@ -78,7 +88,7 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
   );
 }
 
-/** The top of a trip, or of the photos without one. The same while loading, so nothing moves. */
+/** The top of a trip, or of the photos without one. It stays put while the photos load. */
 function CollectionHeader({
   tripId,
   title,
@@ -131,21 +141,8 @@ function PhotoCollection({
       </>
     );
   }
-  const title = other ? OTHER_PHOTOS : (trip?.name ?? "Trip not found");
   return (
     <>
-      <CollectionHeader
-        tripId={tripId}
-        title={title}
-        details={
-          trip && (
-            <p>
-              {trip.startDate && trip.endDate && `${trip.startDate} – ${trip.endDate} · `}
-              {photoCount(trip.count)}
-            </p>
-          )
-        }
-      />
       {trip?.introduction && (
         <p className="mt-4 whitespace-pre-line text-muted-foreground">{trip.introduction}</p>
       )}
@@ -156,7 +153,7 @@ function PhotoCollection({
           <PhotoGallery
             key={tripId ?? "other"}
             photos={findPhotos(trip?.photoNames ?? data.unorganized)}
-            name={title}
+            name={trip?.name ?? OTHER_PHOTOS}
           />
         )}
       </div>
