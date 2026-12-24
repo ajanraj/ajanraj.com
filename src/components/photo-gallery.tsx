@@ -7,6 +7,7 @@ import {
   type ComponentProps,
 } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { Photo } from "@/lib/photography/types";
 
@@ -22,10 +23,10 @@ export function PhotoImage({
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
   return (
     <div className={cn("photo-image", cover && "photo-image-cover")}>
-      {status === "loading" && (
-        <span className="photo-image-message text-muted-foreground" role="status">
-          Loading photo…
-        </span>
+      {full && status !== "error" ? (
+        <FullPhotoPlaceholder photo={photo} loading={status === "loading"} />
+      ) : (
+        status === "loading" && <Skeleton className="absolute inset-0 rounded-none" />
       )}
       {status === "error" ? (
         <span className="photo-image-message" role="status">
@@ -46,6 +47,26 @@ export function PhotoImage({
           src={full ? photo.fullSize : photo.thumbnail}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * Shows the smaller version, usually loaded already, until the full one covers it. Before that, a
+ * block in the photo's shape. An SVG fits itself inside the screen the same way the photo does.
+ */
+function FullPhotoPlaceholder({ photo, loading }: { photo: Photo; loading: boolean }) {
+  return (
+    <div aria-hidden="true" className="absolute inset-0">
+      {loading && (
+        <svg
+          className="absolute inset-0 size-full animate-pulse fill-white/10 motion-reduce:animate-none"
+          viewBox={`0 0 ${photo.width ?? 3} ${photo.height ?? 4}`}
+        >
+          <rect width="100%" height="100%" />
+        </svg>
+      )}
+      <img alt="" referrerPolicy="no-referrer" src={photo.thumbnail} />
     </div>
   );
 }

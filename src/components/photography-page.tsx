@@ -2,6 +2,8 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PhotoGallery, PhotoPreview, PREVIEW_COUNT } from "./photo-gallery";
+import { knownTripName, PhotoCollectionSkeleton, PhotoIndexSkeleton } from "./photography-skeleton";
+import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { Photo, PhotoInventory } from "@/lib/photography/types";
 
@@ -32,25 +34,33 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
         </Link>
       )}
       <div className={index ? "photography-wide" : undefined}>
-        {isPending || isError ? (
+        {isPending ? (
+          <>
+            <p role="status" className="sr-only">
+              Loading photographs…
+            </p>
+            {index ? (
+              <>
+                <IndexTitle />
+                <PhotoIndexSkeleton />
+              </>
+            ) : (
+              <PhotoCollectionSkeleton title={other ? OTHER_PHOTOS : knownTripName(tripId)} />
+            )}
+          </>
+        ) : isError ? (
           <>
             <IndexTitle />
-            {isPending ? (
-              <p role="status" className="py-12 text-muted-foreground">
-                Loading photographs…
-              </p>
-            ) : (
-              <div className="mt-8" role="alert">
-                <p>Photographs could not be loaded.</p>
-                <button
-                  className="mt-4 underline underline-offset-4"
-                  type="button"
-                  onClick={() => void refetch()}
-                >
-                  Retry
-                </button>
-              </div>
-            )}
+            <div className="mt-8" role="alert">
+              <p>Photographs could not be loaded.</p>
+              <button
+                className="mt-4 underline underline-offset-4"
+                type="button"
+                onClick={() => void refetch()}
+              >
+                Retry
+              </button>
+            </div>
           </>
         ) : (
           <PhotoCollection data={data} tripId={tripId} other={other} loadedLate={loadedLate} />
@@ -222,19 +232,31 @@ function TripHorizon({
             style={shift}
           >
             <span className="trip-slice-photo">
-              <img
-                alt=""
-                decoding="async"
-                referrerPolicy="no-referrer"
-                src={photo.thumbnail}
-                style={{ objectPosition: `${x * 100}%` }}
-              />
+              <SlicePhoto src={photo.thumbnail} x={x} />
             </span>
             <span className="trip-slice-name">{trip.name}</span>
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+function SlicePhoto({ src, x }: { src: string; x: number }) {
+  const [settled, setSettled] = useState(false);
+  return (
+    <>
+      {!settled && <Skeleton className="absolute inset-0 rounded-none" />}
+      <img
+        alt=""
+        decoding="async"
+        onLoad={() => setSettled(true)}
+        onError={() => setSettled(true)}
+        referrerPolicy="no-referrer"
+        src={src}
+        style={{ objectPosition: `${x * 100}%` }}
+      />
+    </>
   );
 }
 

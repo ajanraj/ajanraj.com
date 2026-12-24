@@ -255,6 +255,7 @@ html {
   position: relative;
 }
 .photo-image img {
+  position: relative;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -286,9 +287,14 @@ html {
   outline-offset: -2px;
 }
 .trip-slice-photo {
+  position: relative;
   display: block;
   height: var(--slice-height);
   background: var(--muted);
+}
+/* Slices touch, so neighbours need different tones to read as separate photos while they load. */
+.trip-slice:nth-child(even) .trip-slice-photo {
+  background: color-mix(in oklab, var(--primary) 8%, var(--muted));
 }
 .trip-slice-photo img {
   width: 100%;
