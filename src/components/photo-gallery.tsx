@@ -218,6 +218,8 @@ interface Zoom {
 function usePhotoZoom(photo: Photo) {
   const frame = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<{ name: string; zoom: Zoom } | null>(null);
+  // Cleared on every move, so returning to a photo also starts it fitted.
+  if (state && state.name !== photo.name) setState(null);
   const zoom = state?.name === photo.name ? state.zoom : null;
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const dragged = useRef(false);

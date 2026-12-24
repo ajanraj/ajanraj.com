@@ -236,6 +236,9 @@ test("zoom enlarges, pans, loads the larger file on demand and resets", async ({
   await viewer.getByRole("button", { name: "Next photo" }).click();
   await expect(viewer).toContainText("2 / 8");
   await expect(viewer.getByRole("button", { name: "Zoom in" })).toBeVisible();
+  await viewer.getByRole("button", { name: "Previous photo" }).click();
+  await expect(viewer).toContainText("1 / 8");
+  await expect(viewer.getByRole("button", { name: "Zoom in" })).toBeVisible();
   await desktop.close();
 
   const context = await browser.newContext({
