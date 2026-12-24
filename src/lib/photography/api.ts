@@ -1,5 +1,5 @@
 import { dimensionsSchema, type DimensionCatalog } from "./dimensions";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import { ListObjectsV2Command, type ListObjectsV2CommandOutput } from "@aws-sdk/client-s3";
 
 import { photographySchema, type PhotographyMetadata } from "./metadata";
@@ -23,6 +23,35 @@ export type PhotoStorage =
       kind: "s3";
       client: { send: (command: ListObjectsV2Command) => Promise<ListObjectsV2CommandOutput> };
     };
+
+const publicInventorySchema = z.object({
+  photos: z.array(
+    z.object({ name: z.string(), size: z.number(), lastModified: z.coerce.date().optional() }),
+  ),
+});
+
+/**
+ * Lists photos through the live site's public API, for local development without storage access.
+ * Only names, sizes and dates are used, so local trips, captions and ordering still apply.
+ */
+export const publicSiteStorage: PhotoStorage = {
+  kind: "r2",
+  bucket: {
+    list: async () => {
+      const response = await fetch("https://ajanraj.com/api/photos");
+      if (!response.ok) throw new Error(`The live photo API returned ${response.status}`);
+      const { photos } = publicInventorySchema.parse(await response.json());
+      return {
+        objects: photos.map(({ name, size, lastModified }) => ({
+          key: name,
+          size,
+          uploaded: lastModified,
+        })),
+        truncated: false,
+      };
+    },
+  },
+};
 
 async function listInventory(storage: PhotoStorage): Promise<InventoryObject[]> {
   const objects: InventoryObject[] = [];
@@ -99,7 +128,12 @@ export async function getPhotoResponse(
       });
     const names = new Set(photos.map((photo) => photo.name));
     const trips = [...editorial.trips]
-      .sort((a, b) => compare(b.startDate, a.startDate) || compare(a.id, b.id))
+      .sort((a, b) =>
+        a.startDate && b.startDate
+          ? compare(b.startDate, a.startDate) || compare(a.id, b.id)
+          : // Undated trips follow dated ones, in the order they are listed.
+            Number(!a.startDate) - Number(!b.startDate),
+      )
       .map((trip) => {
         const members = photos
           .filter((photo) => photo.trip === trip.id)

@@ -21,9 +21,10 @@ export default function Nav() {
   return (
     <>
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-24 bg-linear-to-t from-background via-background/65 to-transparent" />
+      {/* w-screen includes the scrollbar, so the bar stays centered when one appears. */}
       <nav
         aria-label="Main"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-3"
+        className="pointer-events-none fixed left-0 w-screen bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-3"
       >
         <GlassSurface
           borderRadius={24}

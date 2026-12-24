@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ArrowRight } from "lucide-react";
 import { enterMotion } from "@/components/motion/enter";
 import { allPosts } from "content-collections";
@@ -61,7 +62,7 @@ export const Route = createFileRoute("/writing/")({
 
 function WritingPage() {
   const posts = Route.useLoaderData();
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useReducedMotion();
   const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
   const sectionMotion = (delay = 0) => enterMotion({ reduceMotion, y: 10, duration: 0.28, delay });
   const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });

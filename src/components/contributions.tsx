@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/kibo-ui/contribution-graph";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { format, parseISO } from "date-fns";
-import { motion, useReducedMotion, type Transition } from "framer-motion";
+import { motion, type Transition } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ArrowLeftRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ type ContributionsProps = {
 };
 
 export const Contributions = ({ data }: ContributionsProps) => {
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useReducedMotion();
   const first = data.at(0);
   const last = data.at(-1);
   const range =

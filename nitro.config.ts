@@ -3,6 +3,8 @@ import { defineNitroConfig } from "nitro/config";
 export default defineNitroConfig({
   compatibilityDate: "2025-12-16",
   preset: "cloudflare_module",
+  // Nitro's default Cloudflare dev runner can't start with the Miniflare version Wrangler installs.
+  devServer: { runner: "node-worker" },
   // Hidden legal pages for the hermes-atlas OAuth app (src/lib/legal/pages.ts).
   // Standalone handlers keep the slug out of the router and client bundle.
   handlers: [

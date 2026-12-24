@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 interface WaveShaderProps {
   fadeTop?: boolean;
@@ -187,7 +188,7 @@ export default function WaveShader({
   intensity = 1,
 }: WaveShaderProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useReducedMotion();
   const animationRef = useRef<number>(0);
   const reduceMotionRef = useRef(false);
   const effectRef = useRef<{
@@ -206,7 +207,6 @@ export default function WaveShader({
     needsResize: boolean;
   } | null>(null);
 
-  const startTimeRef = useRef(performance.now());
   const lastFrameTimeRef = useRef(0);
   const isVisibleRef = useRef(true);
 
@@ -320,7 +320,7 @@ export default function WaveShader({
       const effect = effectRef.current;
       const { gl, resolutionLoc, timeLoc, isDarkLoc, dprLoc, hoverLoc, scrollLoc, intensityLoc } =
         effect;
-      const elapsed = (timestamp - startTimeRef.current) / 1000.0;
+      const elapsed = timestamp / 1000.0;
       const isDark = getIsDark();
       const effectiveDpr = getEffectiveDpr();
       const deltaTime =

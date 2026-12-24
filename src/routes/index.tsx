@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { endOfWeek, startOfDay, subDays } from "date-fns";
 import { ChevronRight } from "lucide-react";
-import { motion, useReducedMotion, type Transition } from "framer-motion";
+import { motion, type Transition } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { z } from "zod";
 import { Contributions } from "@/components/contributions";
 import ProjectCard from "@/components/project-card";
@@ -15,7 +16,6 @@ const publicationLinkClassName =
   "underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const contributionsResponseSchema = z.object({
-  total: z.record(z.string(), z.number()),
   contributions: z.array(
     z.object({
       date: z.string(),
@@ -25,11 +25,26 @@ const contributionsResponseSchema = z.object({
   ),
 });
 
+type ContributionsResponse = z.infer<typeof contributionsResponseSchema>;
+
+let lastContributionsResponse: ContributionsResponse | null = null;
+
+/** Falls back to the last good response, or null, so an API outage or rate limit can't break the homepage. */
+async function fetchContributions(): Promise<ContributionsResponse | null> {
+  try {
+    const url = new URL(`/v4/${username}`, "https://github-contributions-api.jogruber.de");
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!response.ok) throw new Error(`GitHub contributions API returned ${response.status}`);
+    lastContributionsResponse = contributionsResponseSchema.parse(await response.json());
+  } catch (error) {
+    console.error("Could not refresh GitHub contributions:", error);
+  }
+  return lastContributionsResponse;
+}
+
 const getContributions = createServerFn().handler(async () => {
-  const url = new URL(`/v4/${username}`, "https://github-contributions-api.jogruber.de");
-  const response = await fetch(url);
-  const data = contributionsResponseSchema.parse(await response.json());
-  const total = data.total[new Date().getFullYear()];
+  const data = await fetchContributions();
+  if (!data) return { contributions: null };
 
   // Calculate exactly 309 data points (44 weeks + 1 day)
   const today = startOfDay(new Date());
@@ -49,7 +64,7 @@ const getContributions = createServerFn().handler(async () => {
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
   );
 
-  return { contributions: sortedData, total };
+  return { contributions: sortedData };
 });
 
 export const Route = createFileRoute("/")({
@@ -100,7 +115,7 @@ function TimelineDetails({ dates, location }: { dates: string; location: string 
 
 function HomePage() {
   const { contributions } = Route.useLoaderData();
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useReducedMotion();
   const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
   const sectionMotion = (delay = 0) => enterMotion({ reduceMotion, y: 10, duration: 0.28, delay });
   const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
@@ -137,7 +152,13 @@ function HomePage() {
       <motion.div className="page-inset py-8" {...sectionMotion(0.08)}>
         <h2 className="section-title">Recent GitHub Activity</h2>
         <div className="mt-4">
-          <Contributions data={contributions} />
+          {contributions ? (
+            <Contributions data={contributions} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              GitHub activity isn&apos;t available right now. Please check back later.
+            </p>
+          )}
         </div>
       </motion.div>
 

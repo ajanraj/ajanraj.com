@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState, useId } from "react";
+import React, { useCallback, useEffect, useRef, useSyncExternalStore, useId } from "react";
 import "./GlassSurface.css";
 
 export interface GlassSurfaceProps {
@@ -48,6 +48,23 @@ type GlassSurfaceStyle = React.CSSProperties & {
   "--filter-id": string;
 };
 
+// Browser support can't change while the page is open.
+const subscribeToNothing = () => () => {};
+
+function supportsSVGFilters() {
+  const isWebkit = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+  const isFirefox = /Firefox/.test(navigator.userAgent);
+
+  if (isWebkit || isFirefox) {
+    return false;
+  }
+
+  const div = document.createElement("div");
+  div.style.backdropFilter = "url(#glass-filter)";
+
+  return div.style.backdropFilter !== "";
+}
+
 const GlassSurface: React.FC<GlassSurfaceProps> = ({
   children,
   width = 200,
@@ -75,7 +92,7 @@ const GlassSurface: React.FC<GlassSurfaceProps> = ({
   const redGradId = `red-grad-${id}`;
   const blueGradId = `blue-grad-${id}`;
 
-  const [svgSupported, setSvgSupported] = useState<boolean>(false);
+  const svgSupported = useSyncExternalStore(subscribeToNothing, supportsSVGFilters, () => false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const feImageRef = useRef<SVGFEImageElement>(null);
@@ -167,24 +184,6 @@ const GlassSurface: React.FC<GlassSurfaceProps> = ({
   useEffect(() => {
     setTimeout(updateDisplacementMap, 0);
   }, [updateDisplacementMap, width, height]);
-
-  const supportsSVGFilters = useCallback(() => {
-    const isWebkit = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
-    const isFirefox = /Firefox/.test(navigator.userAgent);
-
-    if (isWebkit || isFirefox) {
-      return false;
-    }
-
-    const div = document.createElement("div");
-    div.style.backdropFilter = `url(#${filterId})`;
-
-    return div.style.backdropFilter !== "";
-  }, [filterId]);
-
-  useEffect(() => {
-    setSvgSupported(supportsSVGFilters());
-  }, [supportsSVGFilters]);
 
   const containerStyle: GlassSurfaceStyle = {
     ...style,

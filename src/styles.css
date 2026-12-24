@@ -260,17 +260,107 @@ html {
   object-fit: contain;
   transition: opacity 150ms ease-out;
 }
-.photo-image-cover {
-  aspect-ratio: 4 / 3;
-  height: auto;
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--muted);
-}
 .photo-image-cover img {
   object-fit: cover;
-  border-radius: 2px;
+}
+/* The photos index: a strip of trips that share one horizon, then a preview of each trip. */
+.trip-index {
+  container-type: inline-size;
+}
+.trip-horizon {
+  --slice-height: clamp(300px, 42cqw, 470px);
+  display: flex;
+  align-items: flex-start;
+  margin-top: 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.trip-slice {
+  flex: 1 1 0;
+  min-width: 4.25rem;
+  margin-top: calc(var(--slice-height) * var(--shift));
+  transition: flex-grow 450ms cubic-bezier(.2, .8, .2, 1);
+}
+.trip-slice:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.trip-slice-photo {
+  display: block;
+  height: var(--slice-height);
+  background: var(--muted);
+}
+.trip-slice-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Always two lines tall, so the strip keeps its height when a name rewraps. */
+.trip-slice-name {
+  display: block;
+  min-height: calc(14px + 2.2em);
+  padding: 14px 3px 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1rem, 2.1cqw, 1.4rem);
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+}
+.trip-section {
+  margin-top: 60px;
+  scroll-margin-top: 24px;
+}
+.photo-preview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.photo-tile {
+  position: relative;
+  aspect-ratio: 3 / 4;
+}
+.photo-tile .photo-image {
+  position: absolute;
+  inset: 0;
+}
+.photo-preview-featured {
+  grid-template-columns: repeat(6, 1fr);
+}
+.photo-preview-featured > :first-child {
+  grid-area: 1 / 1 / span 2 / span 2;
+  aspect-ratio: auto;
+}
+.trip-section:nth-of-type(even) .photo-preview-featured > :first-child {
+  grid-column: 5 / span 2;
+}
+@container (max-width: 560px) {
+  /* Touch screens only: a scrollbar that takes up space would make this wider than the page. */
+  @media (hover: none) {
+    .trip-horizon {
+      margin-inline: -16px;
+      padding-inline: 16px;
+    }
+  }
+  .trip-slice {
+    flex: 0 0 5.75rem;
+  }
+  .trip-section {
+    margin-top: 48px;
+  }
+  .photo-preview {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .photo-preview > :only-child {
+    grid-column: 1 / -1;
+  }
+  .photo-preview-featured {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .photo-preview-featured > :first-child,
+  .trip-section:nth-of-type(even) .photo-preview-featured > :first-child {
+    grid-area: auto / 1 / auto / -1;
+    aspect-ratio: 4 / 5;
+  }
 }
 .photo-image-message {
   position: absolute;
@@ -323,14 +413,18 @@ html {
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .photo-trigger:hover, .trip-cover:hover {
+  .photo-trigger:hover {
     opacity: .9;
+  }
+  .trip-slice:hover {
+    flex-grow: 2.1;
+    color: var(--primary);
   }
   .viewer-control:hover {
     background: #ffffff15;
   }
 }
-.photo-trigger, .trip-cover {
+.photo-trigger {
   transition: opacity 150ms ease;
 }
 @keyframes photo-appear {
@@ -342,7 +436,7 @@ html {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .photo-image img, .photo-trigger, .trip-cover {
+  .photo-image img, .photo-trigger, .trip-slice {
     transition: none;
   }
   .photo-viewer[open] {

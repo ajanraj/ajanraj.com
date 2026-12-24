@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getPhotoResponse, type R2Bucket } from "@/lib/photography/api";
+import { getPhotoResponse, publicSiteStorage, type R2Bucket } from "@/lib/photography/api";
 import dimensions from "@/data/photo-dimensions.json";
 import metadata from "@/data/photography.json";
 
@@ -17,6 +17,9 @@ export const Route = createFileRoute("/api/photos")({
         const accessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID;
         const secretAccessKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY;
         if (!(accountId && accessKeyId && secretAccessKey)) {
+          if (import.meta.env.DEV) {
+            return getPhotoResponse(publicSiteStorage, metadata, dimensions);
+          }
           return Response.json(
             { error: "Photo storage is unavailable. Please retry later." },
             { status: 503 },
