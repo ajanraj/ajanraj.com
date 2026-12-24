@@ -368,7 +368,8 @@ export class LookEngine {
 
   /** Adjusts work scale when frames run late so slow devices stay responsive. */
   updateEffort(elapsed: number) {
-    const late = elapsed > (this.finished ? SETTLED_FRAME_MS : 16) + 12;
+    // 30 frames a second is not late: phones saving power never go faster.
+    const late = elapsed > SETTLED_FRAME_MS + 12;
     this.effort = clamp(this.effort * (late ? 0.75 : 1.05), 0.12);
   }
 

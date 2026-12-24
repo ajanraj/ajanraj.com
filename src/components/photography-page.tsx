@@ -34,7 +34,7 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
       )}
       {/* In the reading column like every other page. Only the photos below it are wider. */}
       {(index || isError) && <h1 className="page-title">Photos</h1>}
-      <div className={index ? "photography-wide" : undefined}>
+      <div className={index && !isError ? "photography-wide" : undefined}>
         {isPending ? (
           <>
             <p role="status" className="sr-only">

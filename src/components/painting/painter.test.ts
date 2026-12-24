@@ -128,6 +128,8 @@ describe("LookEngine", () => {
   it("scales effort down on slow frames and recovers when frames are fast", () => {
     const engine = new LookEngine({ horizon: 0.5, strip: false }, 7);
     const initial = engine.effort;
+    engine.updateEffort(1000 / 30);
+    expect(engine.effort).toBe(1);
     engine.updateEffort(80);
     expect(engine.effort).toBeLessThan(initial);
     const lowered = engine.effort;

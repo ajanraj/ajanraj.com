@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { PaintingRunner } from "./drawer";
@@ -84,18 +84,31 @@ function sendWorker(message: WorkerInMessage, transfer?: Transferable[]) {
   else worker.postMessage(message);
 }
 
+function subscribeToTab(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange);
+  return () => document.removeEventListener("visibilitychange", onChange);
+}
+const useTabHidden = () =>
+  useSyncExternalStore(
+    subscribeToTab,
+    () => document.hidden,
+    () => false,
+  );
+
 /** One of my photos, being painted. */
 export function Painting({
   place,
   horizon,
   strip,
-  paused = false,
+  paused: covered = false,
   className,
 }: Framing & { place: Place; paused?: boolean; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   // Defer attaching paused background paintings (e.g. behind an initial full-screen view) until unpaused.
-  const [activated, setActivated] = useState(!paused);
-  if (!paused && !activated) setActivated(true);
+  const [activated, setActivated] = useState(!covered);
+  if (!covered && !activated) setActivated(true);
+  // A settled painting runs on a timer, which browsers do not stop in a background tab.
+  const paused = useTabHidden() || covered;
   // Incrementing `attempt` mounts a virgin <canvas> if WebGL2 fails after acquiring a context.
   const [attempt, setAttempt] = useState(0);
   const forceCpuRef = useRef(false);
@@ -257,7 +270,7 @@ export function Painting({
     };
   }, [activated, place, light, weather, still, attempt]);
 
-  // Pause off screen and behind the full view
+  // Pause off screen, behind the full view and in a background tab
   useEffect(() => {
     if (!activated) return;
     const element = box.current;

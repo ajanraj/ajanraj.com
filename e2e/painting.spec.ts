@@ -393,6 +393,20 @@ test("pauses off screen and behind the full view without leaking workers across 
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.waitForTimeout(200);
   expect(await countCanvasDiff(bottomCanvas)).toBe(0);
+
+  // Nothing is painted in a background tab, and the painting carries on when the tab is back.
+  const fullCanvas = page.getByRole("dialog").locator("canvas");
+  const setTabHidden = (hidden: boolean) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { configurable: true, value });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await expect.poll(() => countCanvasDiff(fullCanvas), { timeout: 10_000 }).toBeGreaterThan(0);
+  await setTabHidden(true);
+  await page.waitForTimeout(200);
+  expect(await countCanvasDiff(fullCanvas)).toBe(0);
+  await setTabHidden(false);
+  await expect.poll(() => countCanvasDiff(fullCanvas)).toBeGreaterThan(0);
 });
 
 test("survives a lost WebGL2 context and repaints after restore", async ({ page }) => {
