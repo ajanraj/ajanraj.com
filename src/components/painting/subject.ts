@@ -23,6 +23,9 @@ export interface Subject {
   cloudlineAt: (x: number) => number;
 }
 
+/** Lets the page respond between two pieces of heavy work. */
+const breathe = () => new Promise((resolve) => setTimeout(resolve));
+
 const loading = new Map<string, Promise<Subject>>();
 
 export function loadSubject(place: Place): Promise<Subject> {
@@ -55,6 +58,7 @@ async function readSubject(place: Place): Promise<Subject> {
   for (let i = 0; i < count; i++)
     light[i] = (pixels[4 * i] * 0.3 + pixels[4 * i + 1] * 0.59 + pixels[4 * i + 2] * 0.11) / 255;
 
+  await breathe();
   // The structure tensor: averaged over a neighbourhood, gradients agree on which way things run.
   const across = new Float32Array(count);
   const twist = new Float32Array(count);
@@ -68,9 +72,12 @@ async function readSubject(place: Place): Promise<Subject> {
       twist[i] = 2 * dx * dy;
       edges[i] = Math.hypot(dx, dy);
     }
+  await breathe();
   const reach = Math.round(4 * scale);
   const a = blur(across, width, height, reach);
+  await breathe();
   const b = blur(twist, width, height, reach);
+  await breathe();
   const angle = new Float32Array(count);
   const grain = new Float32Array(count);
   for (let i = 0; i < count; i++) {
@@ -78,6 +85,7 @@ async function readSubject(place: Place): Promise<Subject> {
     grain[i] = Math.min(1, Math.hypot(a[i], b[i]) * 900);
   }
 
+  await breathe();
   return {
     place,
     width,

@@ -1,11 +1,6 @@
-import {
-  HeadContent,
-  Outlet,
-  Scripts,
-  createRootRouteWithContext,
-  useLocation,
-} from "@tanstack/react-router";
+import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
 import { motion, MotionConfig } from "framer-motion";
+import { z } from "zod";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { enterMotion } from "@/components/motion/enter";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
@@ -14,7 +9,7 @@ import { TanStackDevtools } from "@tanstack/react-devtools";
 import Nav from "@/components/nav";
 import Footer from "@/components/footer";
 import { Painting } from "@/components/painting/painting";
-import { placeForPage } from "@/components/painting/places";
+import { PagePainting, useFullViewOpen, usePagePlace } from "@/components/painting/page-painting";
 
 import TanStackQueryDevtools from "@/integrations/tanstack-query/devtools";
 
@@ -27,6 +22,8 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
+  // Every page can show its painting full screen.
+  validateSearch: z.object({ view: z.literal("painting").optional().catch(undefined) }),
   notFoundComponent: () => {
     const reduceMotion = useReducedMotion();
     const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
@@ -108,10 +105,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 });
 
 function RootComponent() {
-  const pathname = useLocation({ select: (location) => location.pathname });
-  // Behind the full view, these would be painted for nobody.
-  const covered = useLocation({ select: ({ search }) => search.view === "painting" });
-  const place = placeForPage(pathname);
+  const { place, setPlace } = usePagePlace();
+  // Behind the full view, the strip would be painted for nobody.
+  const covered = useFullViewOpen();
   return (
     <html lang="en" className="dark">
       <head>
@@ -136,13 +132,7 @@ function RootComponent() {
               <Footer />
             </div>
           </div>
-          <Painting
-            place={place}
-            horizon={0.4}
-            strip={false}
-            paused={covered}
-            className="h-[300px] mask-t-from-50% md:h-[450px]"
-          />
+          <PagePainting place={place} onPlaceChange={setPlace} />
         </MotionConfig>
         <TanStackDevtools
           config={{

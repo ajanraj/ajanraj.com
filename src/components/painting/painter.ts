@@ -108,6 +108,8 @@ export class Painter {
   private birds: { x: number; y: number; speed: number; phase: number; size: number }[] = [];
   private frame = 0;
   private lastFrame = 0;
+  /** How much of its usual work a frame does. Falls when the device cannot keep up. */
+  private effort = 1;
   private running = false;
 
   constructor(
@@ -188,12 +190,13 @@ export class Painter {
   /** Paints for a while without showing motion. Call until `finished`, for a still picture. */
   advance(milliseconds: number) {
     const until = performance.now() + milliseconds;
-    while (performance.now() < until && !this.finished) this.step(16);
+    while (performance.now() < until && !this.finished) this.step(8);
     this.drawAir(0);
   }
 
+  /** True as well while there is nothing to paint. */
   get finished() {
-    return this.time - this.startedAt > SETTLED_SECONDS;
+    return !this.current || this.time - this.startedAt > SETTLED_SECONDS;
   }
 
   private readonly tick = (now: number) => {
@@ -202,9 +205,12 @@ export class Painter {
     const elapsed = this.lastFrame ? now - this.lastFrame : 16;
     if (this.finished && elapsed < SETTLED_FRAME_MS - 4) return;
     this.lastFrame = now;
+    // A slow device takes longer over the picture, so that the page stays quick to use.
+    const late = elapsed > (this.finished ? SETTLED_FRAME_MS : 16) + 12;
+    this.effort = clamp(this.effort * (late ? 0.75 : 1.05), 0.12);
     // After a pause, carry on from where it was instead of catching up.
     const step = Math.min(40, elapsed);
-    this.step(step);
+    this.step(step * this.effort);
     this.drawAir(step / 1000);
   };
 
