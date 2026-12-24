@@ -900,7 +900,8 @@ class CpuDrawer implements CanvasDrawer {
 export interface RunnerCallbacks {
   onReady: (backend: DrawerBackend) => void;
   onFallback: () => void;
-  onFinished: () => void;
+  /** A still picture is done. Says which request it was for, as another may have been made since. */
+  onFinished: (request: number) => void;
 }
 
 /** Owns one painting's `LookEngine`, lazy `CanvasDrawer`, and animated / reduced-motion loops. */
@@ -914,6 +915,7 @@ export class PaintingRunner {
   private wantRunning = false;
   private running = false;
   private still = false;
+  private request = 0;
   private lastFrame = 0;
   private rafId = 0;
   private timerId: ReturnType<typeof setTimeout> | 0 = 0;
@@ -944,8 +946,9 @@ export class PaintingRunner {
     }
   }
 
-  show(scene: Scene, still: boolean) {
+  show(scene: Scene, still: boolean, request: number) {
     this.still = still;
+    this.request = request;
     this.hasScene = true;
     this.engine.show(scene);
     if (this.wantRunning) {
@@ -995,7 +998,10 @@ export class PaintingRunner {
         this.engine.height,
         this.engine.ratio,
         this.forceCpu,
-        () => this.engine.resetAfterRestore(),
+        () => {
+          this.engine.resetAfterRestore();
+          this.tryStart();
+        },
       );
       this.drawer = drawer;
       this.callbacks.onReady(drawer.backend);
@@ -1076,7 +1082,7 @@ export class PaintingRunner {
         this.engine.stepAir(0);
         this.flush(drawer, 0);
         this.running = false;
-        this.callbacks.onFinished();
+        this.callbacks.onFinished(this.request);
       } else {
         this.timerId = setTimeout(stepSlice, 0);
       }

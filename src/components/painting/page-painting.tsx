@@ -10,6 +10,7 @@ import { barButtonClass, SceneControls } from "./scene-controls";
 export function usePagePlace() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const [picked, setPicked] = useState<{ pathname: string; place: Place } | null>(null);
+  if (picked && picked.pathname !== pathname) setPicked(null);
   const place = picked?.pathname === pathname ? picked.place : placeForPage(pathname);
   return { place, setPlace: (next: Place) => setPicked({ pathname, place: next }) };
 }

@@ -256,9 +256,11 @@ export class LookEngine {
   }
 
   resize(width: number, height: number, devicePixelRatio: number, framing: Framing): boolean {
+    const sameBrush = framing.strip === this.framing.strip;
     this.framing = framing;
     const ratio = backingRatio(width, devicePixelRatio);
-    if (width === this.width && height === this.height && ratio === this.ratio) return false;
+    if (sameBrush && width === this.width && height === this.height && ratio === this.ratio)
+      return false;
     this.width = width;
     this.height = height;
     this.ratio = ratio;

@@ -22,7 +22,15 @@ export type WorkerInMessage =
       forceCpu: boolean;
     }
   | { type: "resize"; id: number; width: number; height: number; dpr: number; framing: Framing }
-  | { type: "show"; id: number; place: Place; light: Light; weather: Weather; still: boolean }
+  | {
+      type: "show";
+      id: number;
+      place: Place;
+      light: Light;
+      weather: Weather;
+      still: boolean;
+      request: number;
+    }
   | { type: "start"; id: number; still: boolean }
   | { type: "stop"; id: number }
   | { type: "dispose"; id: number };
@@ -30,11 +38,12 @@ export type WorkerInMessage =
 export type WorkerOutMessage =
   | { type: "ready"; id: number; backend: DrawerBackend }
   | { type: "fallback"; id: number }
-  | { type: "finished"; id: number };
+  | { type: "finished"; id: number; request: number };
 
 interface Slot {
   runner: PaintingRunner;
-  token: number;
+  /** The latest scene asked for. Photos of earlier ones may still be loading. */
+  request: number;
 }
 
 const slots = new Map<number, Slot>();
@@ -54,10 +63,10 @@ self.onmessage = (event: MessageEvent<WorkerInMessage>) => {
       {
         onReady: (backend) => post({ type: "ready", id: msg.id, backend }),
         onFallback: () => post({ type: "fallback", id: msg.id }),
-        onFinished: () => post({ type: "finished", id: msg.id }),
+        onFinished: (request) => post({ type: "finished", id: msg.id, request }),
       },
     );
-    slots.set(msg.id, { runner, token: 0 });
+    slots.set(msg.id, { runner, request: 0 });
     return;
   }
 
@@ -67,11 +76,15 @@ self.onmessage = (event: MessageEvent<WorkerInMessage>) => {
   if (msg.type === "resize") {
     slot.runner.resize(msg.width, msg.height, msg.dpr, msg.framing);
   } else if (msg.type === "show") {
-    const token = ++slot.token;
+    slot.request = msg.request;
     loadSubject(msg.place)
       .then((subject) => {
-        if (slot.token === token && slots.has(msg.id)) {
-          slot.runner.show({ subject, light: msg.light, weather: msg.weather }, msg.still);
+        if (slot.request === msg.request && slots.has(msg.id)) {
+          slot.runner.show(
+            { subject, light: msg.light, weather: msg.weather },
+            msg.still,
+            msg.request,
+          );
         }
       })
       .catch(() => undefined);

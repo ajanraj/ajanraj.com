@@ -261,7 +261,9 @@ test("resizing keeps the existing picture until fresh paint heals it", async ({ 
   const canvas = page.getByRole("dialog").locator("canvas").first();
   await expect.poll(() => readCanvasCoverage(canvas), { timeout: 15_000 }).toBeGreaterThan(0.95);
 
+  const width = await canvas.evaluate((el: HTMLCanvasElement) => el.width);
   await page.setViewportSize({ width: 760, height: 540 });
+  await expect.poll(() => canvas.evaluate((el: HTMLCanvasElement) => el.width)).not.toBe(width);
   // Immediately after resize, old paint must remain visible instead of flashing blank.
   const covAfterResize = await readCanvasCoverage(canvas);
   expect(covAfterResize).toBeGreaterThan(0.9);
@@ -300,6 +302,29 @@ test("reduced motion paints a finished still picture", async ({ page }) => {
     return diff;
   });
   expect(changedPixels).toBe(0);
+
+  // Another place must stay hidden until it is finished, however long its photo takes, and whatever
+  // the old picture does meanwhile.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.context().route("**/paintings/margate.webp", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await dialog.getByLabel("Place").selectOption("margate");
+  await expect(holder).toHaveCSS("opacity", "0");
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await page.waitForTimeout(1500);
+  await expect(holder).toHaveCSS("opacity", "0");
+  release();
+  await expect(holder).toHaveCSS("opacity", "1", { timeout: 15_000 });
+});
+
+test("paints on the page itself when the worker cannot start", async ({ page }) => {
+  await page.route(/\/worker(\.ts|-[^/]+\.js)/, (route) => route.fulfill({ status: 404 }));
+  await page.goto("/gear?view=painting");
+  const canvas = page.getByRole("dialog").locator("canvas");
+  await expect.poll(() => readCanvasCoverage(canvas), { timeout: 15_000 }).toBeGreaterThan(0.98);
 });
 
 test("pauses off screen and behind the full view without leaking workers across navigations", async ({

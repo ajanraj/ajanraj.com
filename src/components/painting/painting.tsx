@@ -29,8 +29,14 @@ const pageReady = () =>
 
 // Single shared module worker across all mounted paintings on the page.
 let sharedWorker: Worker | null = null;
+let workerFailed = false;
 let nextPaintingId = 1;
-const workerListeners = new Map<number, (msg: WorkerOutMessage) => void>();
+interface WorkerListener {
+  onMessage: (msg: WorkerOutMessage) => void;
+  /** The worker is gone, so the painting has to start again without it. */
+  onWorkerFailed: () => void;
+}
+const workerListeners = new Map<number, WorkerListener>();
 
 /**
  * Safari, and every browser on an iPhone, paints on the main thread. In WebKit 27.2 on Linux a canvas
@@ -49,12 +55,19 @@ function canUseWorkerOffscreen(): boolean {
 }
 
 function getSharedWorker(): Worker | null {
-  if (!canUseWorkerOffscreen()) return null;
+  if (workerFailed || !canUseWorkerOffscreen()) return null;
   if (!sharedWorker) {
     try {
       const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
       worker.onmessage = (event: MessageEvent<WorkerOutMessage>) => {
-        workerListeners.get(event.data.id)?.(event.data);
+        workerListeners.get(event.data.id)?.onMessage(event.data);
+      };
+      // Its script may be missing, for example after a new version of the site went live.
+      worker.onerror = () => {
+        worker.terminate();
+        workerFailed = true;
+        sharedWorker = null;
+        for (const listener of workerListeners.values()) listener.onWorkerFailed();
       };
       sharedWorker = worker;
     } catch {
@@ -90,6 +103,7 @@ export function Painting({
   const visibleRef = useRef(false);
   const pausedRef = useRef(paused);
   const startedRef = useRef(false);
+  const requestRef = useRef(0);
   const localRef = useRef<PaintingRunner | null>(null);
 
   useEffect(() => {
@@ -120,15 +134,18 @@ export function Painting({
       forceCpuRef.current = true;
       setAttempt((n) => n + 1);
     };
-    const onFinished = () => {
-      element.style.opacity = "1";
+    const onFinished = (request: number) => {
+      if (request === requestRef.current) element.style.opacity = "1";
     };
 
     if (worker) {
-      workerListeners.set(id, (msg) => {
-        if (msg.type === "ready") onReady(msg.backend);
-        else if (msg.type === "fallback") onFallback();
-        else if (msg.type === "finished") onFinished();
+      workerListeners.set(id, {
+        onMessage: (msg) => {
+          if (msg.type === "ready") onReady(msg.backend);
+          else if (msg.type === "fallback") onFallback();
+          else if (msg.type === "finished") onFinished(msg.request);
+        },
+        onWorkerFailed: () => setAttempt((n) => n + 1),
       });
       const offscreen = canvas.transferControlToOffscreen();
       sendWorker(
@@ -210,6 +227,7 @@ export function Painting({
       .then(() => {
         if (cancelled) return;
         startedRef.current = true;
+        const request = ++requestRef.current;
         element.style.opacity = still ? "0" : "1";
         if (getSharedWorker() && idRef.current) {
           sendWorker({
@@ -219,6 +237,7 @@ export function Painting({
             light: resolvedLight,
             weather,
             still,
+            request,
           });
           if (visibleRef.current && !pausedRef.current) {
             sendWorker({ type: "start", id: idRef.current, still });
@@ -227,7 +246,7 @@ export function Painting({
         }
         return loadSubject(place).then((subject) => {
           if (cancelled || !localRef.current) return;
-          localRef.current.show({ subject, light: resolvedLight, weather }, still);
+          localRef.current.show({ subject, light: resolvedLight, weather }, still, request);
           if (visibleRef.current && !pausedRef.current) localRef.current.start(still);
         });
       })
