@@ -144,6 +144,8 @@ test("a shared full screen link closes to the page it belongs to", async ({ page
   await page.goto("/nothing-here?view=painting");
   const view = page.getByRole("dialog", { name: /^Painting of/ });
   await expect(view).toBeVisible();
+  // The button does nothing before hydration.
+  await expect(page.locator(".glass-surface--svg")).toBeAttached();
   await view.getByRole("button", { name: "Leave full screen" }).click();
   await expect(view).toHaveCount(0);
   await expect(page).toHaveURL(/\/nothing-here$/);
