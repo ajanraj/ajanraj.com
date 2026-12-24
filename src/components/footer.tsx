@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { motion, useReducedMotion, type Transition } from "framer-motion";
+import { motion, type Transition } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Mail } from "lucide-react";
 import { Button } from "./ui/button";
 
 export default function Footer() {
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useReducedMotion();
   const iconTransition: Transition = {
     duration: reduceMotion ? 0 : 0.15,
     ease: [0.25, 0.1, 0.25, 1],

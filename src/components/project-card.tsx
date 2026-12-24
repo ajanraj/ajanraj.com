@@ -3,7 +3,8 @@
 import { Image as ImageIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
-import { motion, useReducedMotion, type Transition } from "framer-motion";
+import { motion, type Transition } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
 type Project = {
@@ -28,7 +29,7 @@ export default function ProjectCard({
   className?: string;
   style?: CSSProperties;
 }) {
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useReducedMotion();
   const hoverTransition: Transition = {
     duration: reduceMotion ? 0 : 0.2,
     ease: [0.25, 0.1, 0.25, 1],

@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import RESUME from "@/data/resume";
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/projects/$slug")({
 
 function ProjectPage() {
   const project = Route.useLoaderData();
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useReducedMotion();
   const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
   const sectionMotion = (delay = 0) => enterMotion({ reduceMotion, y: 10, duration: 0.28, delay });
 

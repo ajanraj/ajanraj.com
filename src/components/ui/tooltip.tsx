@@ -2,7 +2,8 @@
 
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import type * as React from "react";
-import { motion, useReducedMotion, type Transition } from "framer-motion";
+import { motion, type Transition } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 import { cn } from "@/lib/utils";
 
@@ -37,7 +38,7 @@ function TooltipContent({
   children,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useReducedMotion();
   const transition: Transition = reduceMotion
     ? { duration: 0 }
     : { duration: 0.15, ease: "easeOut" };

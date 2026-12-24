@@ -1,5 +1,6 @@
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, MotionConfig } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { enterMotion } from "@/components/motion/enter";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
@@ -20,7 +21,7 @@ interface MyRouterContext {
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   notFoundComponent: () => {
-    const reduceMotion = useReducedMotion() ?? false;
+    const reduceMotion = useReducedMotion();
     const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
     return (
       <motion.main
@@ -89,6 +90,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       {
         src: "https://umami.ajanraj.com/script.js",
         "data-website-id": "44b7a203-2f5e-4e57-abba-1988d082ddfd",
+        // Only count visits to the live site, not local development.
+        "data-domains": "ajanraj.com",
         defer: true,
       },
     ],
@@ -104,13 +107,20 @@ function RootComponent() {
         <HeadContent />
       </head>
       <body className="antialiased font-sans flex flex-col min-h-screen">
-        <WaveShader fadeTop={false} className="h-24 sm:h-[150px]" intensity={1} />
-        <div className="mx-auto w-full max-w-screen-md flex-1 px-4 md:px-10">
-          <Nav />
-          <Outlet />
-          <Footer />
-        </div>
-        <WaveShader fadeTop={true} className="h-[300px] md:h-[450px]" intensity={0.85} />
+        {/* Keeps first-load entrances from moving for visitors who prefer reduced motion. */}
+        <MotionConfig reducedMotion="user">
+          <WaveShader fadeTop={false} className="h-24 sm:h-[150px]" intensity={1} />
+          {/* 100vw includes the scrollbar and 100% doesn't, so taking the difference out of the right
+            padding keeps the column centered in the window whether or not a scrollbar is showing. */}
+          <div className="flex-1 pr-[calc(1rem-(100vw-100%))] pl-4 md:pr-[calc(2.5rem-(100vw-100%))] md:pl-10">
+            <div className="mx-auto max-w-[46rem] md:max-w-[43rem]">
+              <Nav />
+              <Outlet />
+              <Footer />
+            </div>
+          </div>
+          <WaveShader fadeTop={true} className="h-[300px] md:h-[450px]" intensity={0.85} />
+        </MotionConfig>
         <TanStackDevtools
           config={{
             position: "bottom-right",

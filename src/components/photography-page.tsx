@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PhotoGallery, PhotoImage } from "./photo-gallery";
 import type { PhotoInventory } from "@/lib/photography/types";
 
 export function PhotographyPage({ tripId, other = false }: { tripId?: string; other?: boolean }) {
+  // UTC, so the server and browser agree on the year.
+  const [year] = useState(() => new Date().getUTCFullYear());
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["photos"],
     queryFn: async (): Promise<PhotoInventory> => {
@@ -50,8 +53,8 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
         See the gear I use
       </Link>
       <p className="mt-4 text-xs text-muted-foreground">
-        © {new Date().getFullYear()} Ajan Raj. All photos are my original work and may not be used,
-        reproduced, or distributed without permission.
+        © {year} Ajan Raj. All photos are my original work and may not be used, reproduced, or
+        distributed without permission.
       </p>
     </main>
   );

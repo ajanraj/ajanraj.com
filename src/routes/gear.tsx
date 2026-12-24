@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { motion, useReducedMotion, type Transition } from "framer-motion";
+import { motion, type Transition } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ArrowUpRight } from "lucide-react";
 import { enterMotion } from "@/components/motion/enter";
 import { GEAR_SECTIONS, type GearItem } from "@/data/gear";
@@ -118,7 +119,7 @@ function FeaturedCutout({ item, reduceMotion, delay }: ProductCutoutProps) {
 }
 
 function GearPage() {
-  const reduceMotion = useReducedMotion() ?? false;
+  const reduceMotion = useReducedMotion();
   const remember = GEAR_SECTIONS[0];
   const iphone = remember?.items[0];
   const fuji = remember?.items[1];

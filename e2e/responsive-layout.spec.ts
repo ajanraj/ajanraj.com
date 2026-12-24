@@ -28,11 +28,13 @@ for (const width of [320, 640, 1280]) {
     for (const post of await posts.all()) {
       await expect(post.getByRole("link")).toHaveCount(1);
       const title = post.getByRole("heading", { level: 2 });
-      expect(
-        await title.evaluate(
-          (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
-        ),
-      ).toBe(true);
+      const overflow = await title.evaluate((el) => ({
+        x: el.scrollWidth - el.clientWidth,
+        y: el.scrollHeight - el.clientHeight,
+      }));
+      expect(overflow.x).toBeLessThanOrEqual(0);
+      // The 32.5px line height can round to 1px of overflow without clipping any text.
+      expect(overflow.y).toBeLessThanOrEqual(1);
     }
     await expectPageToFit(page);
 
