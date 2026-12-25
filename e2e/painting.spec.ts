@@ -125,8 +125,11 @@ test("full screen uncovers the painting on the page, and closing puts it back", 
   expect(await readCanvasCoverage(picture)).toBeGreaterThan(0.95);
   await expect.poll(async () => (await picture.boundingBox())?.y).toBeCloseTo(0);
 
-  // A second Escape while it closes must not go back another page.
-  await page.keyboard.press("Escape");
+  // More Escapes, at once or while it closes, must not go back another page.
+  await page.evaluate(() => {
+    for (let i = 0; i < 2; i++)
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
   await expect(page).toHaveURL(/\/writing$/);
   await page.keyboard.press("Escape");
   await expect.poll(() => picture.boundingBox()).toEqual(onPage);
@@ -351,6 +354,11 @@ test("reduced motion paints a finished still picture", async ({ page }) => {
   });
   await dialog.getByLabel("Place").selectOption("margate");
   await expect(holder).toHaveCSS("opacity", "0");
+  // Without the page showing through meanwhile.
+  await expect(page.locator(".foot-painting-edge")).not.toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
   await page.setViewportSize({ width: 1000, height: 600 });
   await page.waitForTimeout(1500);
   await expect(holder).toHaveCSS("opacity", "0");

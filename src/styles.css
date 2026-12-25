@@ -263,6 +263,8 @@ html {
 /* Fades the top edge. Full screen, that edge is above the window. */
 .foot-painting-edge {
   height: calc(100lvh + var(--fade));
+  /* Covers the page while there is no paint yet. */
+  background: var(--background);
   mask-image: linear-gradient(transparent, #000 var(--fade));
 }
 .foot-painting-canvas {

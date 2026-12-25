@@ -122,7 +122,14 @@ function useFullViewNavigation(open: boolean) {
       resetScroll: false,
       replace: view === undefined,
     });
+  // The address changes a moment after asking. Asking twice would go back another page.
+  const closing = useRef(false);
+  useEffect(() => {
+    closing.current = false;
+  }, [open]);
   const close = () => {
+    if (closing.current) return;
+    closing.current = true;
     if (openedHere.current) router.history.back();
     else show(undefined);
   };
