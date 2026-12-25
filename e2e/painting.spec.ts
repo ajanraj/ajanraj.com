@@ -149,6 +149,7 @@ test("a shared full screen link closes to the page it belongs to", async ({ page
   await expect(view).toBeVisible();
   // The button does nothing before hydration.
   await expect(page.locator(".glass-surface--svg")).toBeAttached();
+  await expect(view).toBeFocused();
   await view.getByRole("button", { name: "Leave full screen" }).click();
   await expect(view).toHaveCount(0);
   await expect(page).toHaveURL(/\/nothing-here$/);

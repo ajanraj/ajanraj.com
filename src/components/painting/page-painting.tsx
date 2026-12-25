@@ -59,6 +59,12 @@ export function PagePainting({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, close]);
 
+  // Opened with the button, focus is in here already. Opened from a link, it is still on the page.
+  useEffect(() => {
+    if (open && !root.current?.contains(document.activeElement))
+      root.current?.focus({ preventScroll: true });
+  }, [open]);
+
   const measures: CSSProperties & Record<`--${string}`, number> = {
     "--photo-height": place.height,
     "--photo-subject": place.focus ?? place.horizon,
@@ -68,7 +74,8 @@ export function PagePainting({
   return (
     <div
       ref={root}
-      className="foot-painting"
+      tabIndex={-1}
+      className="foot-painting outline-none"
       style={measures}
       data-shown={shown || undefined}
       {...(open && {
@@ -170,17 +177,11 @@ function useDrawer(root: RefObject<HTMLDivElement | null>, open: boolean) {
         { transform: `translateY(${y}px)` },
         { transform: getComputedStyle(part).transform },
       ];
-      const fade = (part: Element): [Element, Keyframe, Keyframe] => [
-        part,
-        { opacity: 0 },
-        { opacity: 1 },
-      ];
-      const parts = still
-        ? [fade(view), fade(bar)]
-        : [slide(edge, top), slide(canvas, 0), slide(bar, bottom - view.clientHeight)];
+      const parts = [slide(edge, top), slide(canvas, 0), slide(bar, bottom - view.clientHeight)];
       moving.current = parts.map(([part, onPage, inWindow]) =>
         part.animate(open ? [onPage, inWindow] : [inWindow, onPage], {
-          duration: still ? 200 : open ? OPEN_MS : CLOSE_MS,
+          // Fading would blank the painting that is already on the page, so it is there at once.
+          duration: still ? 0 : open ? OPEN_MS : CLOSE_MS,
           easing: DRAWER,
           fill: "both",
         }),
