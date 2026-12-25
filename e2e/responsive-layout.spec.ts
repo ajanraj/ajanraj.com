@@ -67,6 +67,25 @@ for (const width of [320, 640, 1280]) {
   });
 }
 
+test("a post arrives as finished text, and its code can be copied", async ({ page, context }) => {
+  const url = "/writing/reducing-codex-token-usage-with-subagents";
+  // Without any script, as link previews and search engines read it.
+  const html = await (await page.request.get(url)).text();
+  const article = /<article[\s\S]*<\/article>/.exec(html)?.[0] ?? "";
+  expect(article).toContain("The hidden cost of delegation");
+  expect(article).toContain("pele-flowchart");
+
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(url);
+  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  await page.getByRole("button", { name: "Copy code" }).last().click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    "hide_spawn_agent_metadata = false",
+  );
+  await expect(page.getByRole("button", { name: "Copied" })).toHaveCount(0);
+});
+
 test("the tilted gear pictures stay within a phone screen", async ({ page }) => {
   await page.goto("/gear");
   // They are straight and unscaled until the page is interactive. This is the most enlarged one.

@@ -28,11 +28,14 @@ That cost gets much worse when every worker inherits an expensive parent configu
 
 Imagine a Sol High parent planning a feature. It spawns one agent to locate the relevant files, another to check current framework documentation, and a third to review the tests. None of those jobs necessarily needs Sol High. Without control over the spawned workers, though, the agent tree can look like this:
 
-```text
-Sol High lead
-├── Sol High repository search
-├── Sol High documentation lookup
-└── Sol High test scan
+```mermaid
+flowchart TD
+  accTitle: Uncontrolled subagents
+  accDescr: A Sol High lead starts three workers that also run Sol High, for a repository search, a documentation lookup and a test scan.
+  Lead["Sol High lead"]
+  Lead --> Search["Sol High<br/>repository search"]
+  Lead --> Docs["Sol High<br/>documentation lookup"]
+  Lead --> Tests["Sol High<br/>test scan"]
 ```
 
 The work was delegated, but it was not right-sized.
@@ -45,11 +48,14 @@ I do not use Max or Ultra. Ultra has burned a huge amount of usage for me withou
 
 I wanted the lead to stay powerful without making every worker equally expensive. My controlled setup looks like this:
 
-```text
-Sol High lead
-├── Explore Low
-├── General Purpose Medium
-└── Oracle High
+```mermaid
+flowchart TD
+  accTitle: Controlled subagents
+  accDescr: A Sol High lead starts three workers, Explore at Low, General Purpose at Medium and Oracle at High.
+  Lead["Sol High lead"]
+  Lead --> Explore["Explore<br/>Low"]
+  Lead --> General["General Purpose<br/>Medium"]
+  Lead --> Oracle["Oracle<br/>High"]
 ```
 
 `Explore` handles broad, read-only repository searches. It runs at Low reasoning. Its job is to inspect widely, read targeted excerpts, and return a compact map of the relevant code.

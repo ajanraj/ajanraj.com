@@ -34,7 +34,7 @@ bun run test      # Run vitest tests (vp test)
 
 - **Framework**: TanStack Start (React 19 + TanStack Router)
 - **Styling**: Tailwind CSS v4
-- **Content**: Content Collections for Markdown processing
+- **Content**: Content Collections, with posts turned into HTML at build time by `src/utils/markdown.ts` (`@pierre/words`, `@pierre/highlights` for code, `pele` for `mermaid` blocks). Raw HTML in posts is limited to the tags allowed there
 - **Backend**: Nitro server
 - **Deployment**: Cloudflare (with R2 for photos storage)
 - **Package Manager**: Bun

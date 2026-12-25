@@ -3,24 +3,7 @@ import { motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ArrowRight } from "lucide-react";
 import { enterMotion } from "@/components/motion/enter";
-import { allPosts } from "content-collections";
-
-type PostMetadata = {
-  title: string;
-  publishedAt: string;
-  summary: string;
-  slug: string;
-};
-
-const sortedPosts: PostMetadata[] = allPosts
-  .filter((post) => !post.private && post.published !== false)
-  .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
-  .map((post) => ({
-    title: post.title,
-    publishedAt: post.publishedAt,
-    summary: post.summary,
-    slug: post.slug,
-  }));
+import { getPosts } from "@/data/posts";
 
 function formatDate(dateString: string) {
   const date = new Date(dateString);
@@ -33,7 +16,7 @@ function formatDate(dateString: string) {
 }
 
 export const Route = createFileRoute("/writing/")({
-  loader: () => sortedPosts,
+  loader: () => getPosts(),
   head: () => ({
     meta: [
       { title: "Writing | Ajan Raj" },

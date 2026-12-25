@@ -1,10 +1,14 @@
 import { defineCollection, defineConfig } from "@content-collections/core";
 import { z } from "zod";
-import matter from "gray-matter";
+import { renderMarkdown } from "./src/utils/markdown";
 
-function extractFrontMatter(content: string) {
-  const { data, content: body, excerpt } = matter(content, { excerpt: true });
-  return { data, body, excerpt: excerpt || "" };
+function renderPost(content: string, file: string) {
+  try {
+    return renderMarkdown(content);
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    throw new Error(`Could not build content/writing/${file}. ${reason}`, { cause });
+  }
 }
 
 const posts = defineCollection({
@@ -24,21 +28,11 @@ const posts = defineCollection({
     private: z.boolean().optional(),
     published: z.boolean().optional(),
   }),
-  transform: ({ content, ...post }) => {
-    const frontMatter = extractFrontMatter(content);
-
-    const headerImageMatch = content.match(/!\[([^\]]*)\]\(([^)]+)\)/);
-    const headerImage = headerImageMatch ? headerImageMatch[2] : undefined;
-
-    return {
-      ...post,
-      slug: post._meta.path,
-      excerpt: frontMatter.excerpt,
-      description: frontMatter.data.description,
-      headerImage,
-      content: frontMatter.body,
-    };
-  },
+  transform: ({ content, ...post }) => ({
+    ...post,
+    slug: post._meta.path,
+    html: renderPost(content, post._meta.filePath),
+  }),
 });
 
 export default defineConfig({
