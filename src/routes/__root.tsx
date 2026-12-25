@@ -93,8 +93,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 function RootComponent() {
   const { place, setPlace } = usePagePlace();
-  // Behind the full view, the strip would be painted for nobody.
-  const covered = useFullViewOpen();
+  const fullView = useFullViewOpen();
   return (
     <html lang="en" className="dark">
       <head>
@@ -107,12 +106,18 @@ function RootComponent() {
             place={place}
             horizon={place.stripHorizon}
             strip
-            paused={covered}
+            // Behind the full view, it would be painted for nobody.
+            paused={fullView}
             className="h-24 mask-b-from-60% sm:h-[150px]"
           />
           {/* 100vw includes the scrollbar and 100% doesn't, so taking the difference out of the right
             padding keeps the column centered in the window whether or not a scrollbar is showing. */}
-          <div className="flex-1 pr-[calc(1rem-(100vw-100%))] pl-4 md:pr-[calc(2.5rem-(100vw-100%))] md:pl-10">
+          <div
+            // Out of reach behind the full view. The navigation fades out, as it is in front of it.
+            inert={fullView}
+            data-full-view={fullView || undefined}
+            className="flex-1 pr-[calc(1rem-(100vw-100%))] pl-4 md:pr-[calc(2.5rem-(100vw-100%))] md:pl-10"
+          >
             <div className="mx-auto max-w-[46rem] md:max-w-[43rem]">
               <Nav />
               <Outlet />

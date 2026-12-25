@@ -31,6 +31,7 @@ export type WorkerInMessage =
       still: boolean;
       request: number;
     }
+  | { type: "see"; id: number; seen: readonly [number, number] }
   | { type: "start"; id: number; still: boolean }
   | { type: "stop"; id: number }
   | { type: "dispose"; id: number };
@@ -88,6 +89,8 @@ self.onmessage = (event: MessageEvent<WorkerInMessage>) => {
         }
       })
       .catch(() => undefined);
+  } else if (msg.type === "see") {
+    slot.runner.engine.seen = msg.seen;
   } else if (msg.type === "start") {
     slot.runner.start(msg.still);
   } else if (msg.type === "stop") {

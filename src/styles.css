@@ -231,11 +231,77 @@ html {
   }
 }
 
-/* How far the sides of a painting fade out, in its mask. Registered so that it can be animated. */
-@property --feather {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
+/*
+ * The painting at the foot of a page. It is always as large as the window, and the page shows the
+ * part around its horizon. Full screen only uncovers the rest, so nothing is painted again.
+ */
+.foot-painting {
+  --foot: min(300px, 100lvh);
+  --fade: calc(var(--foot) / 2);
+  /* Where the engine puts the subject on the canvas. The same sums as in LookEngine.show. */
+  --zoom: max(100vw / 420, 100lvh / var(--photo-height));
+  --subject: calc(var(--photo-subject) * var(--zoom));
+  --above: clamp(
+    0px,
+    var(--subject) - var(--horizon) * 100lvh,
+    var(--photo-height) * var(--zoom) - 100lvh
+  );
+  --crop: clamp(var(--foot) - 100lvh, 0.4 * var(--foot) - var(--subject) + var(--above), 0px);
+  position: relative;
+  height: var(--foot);
+}
+@media (min-width: 48rem) {
+  .foot-painting {
+    --foot: min(450px, 100lvh);
+  }
+}
+.foot-painting-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+/* Fades the top edge. Full screen, that edge is above the window. */
+.foot-painting-edge {
+  height: calc(100lvh + var(--fade));
+  /* Covers the page while there is no paint yet. */
+  background: var(--background);
+  mask-image: linear-gradient(transparent, #000 var(--fade));
+}
+.foot-painting-canvas {
+  width: 100vw;
+  height: 100lvh;
+  translate: 0 var(--crop);
+  /* Another place can have its horizon elsewhere. */
+  transition: translate 500ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+/* Just above the navigation bar once the page is scrolled to its end. */
+.foot-painting-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  z-index: 30;
+}
+.foot-painting[data-shown] {
+  .foot-painting-window {
+    position: fixed;
+    z-index: 20;
+  }
+  .foot-painting-edge {
+    transform: translateY(calc(var(--fade) * -1));
+  }
+  .foot-painting-canvas {
+    transform: translateY(calc(var(--fade) - var(--crop)));
+    transition: none;
+  }
+  .foot-painting-bar {
+    position: fixed;
+    transform: translateY(4.5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foot-painting-canvas {
+    transition: none;
+  }
 }
 
 /* Photography expands independently of the site's reading column. */

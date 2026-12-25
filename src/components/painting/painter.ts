@@ -1,4 +1,3 @@
-import type { Place } from "./places";
 import { SPAN, type Subject } from "./subject";
 
 /**
@@ -28,20 +27,6 @@ export interface Framing {
   horizon: number;
   /** A narrow strip has a finer brush and no birds, and squeezes more of the photo into its height. */
   strip: boolean;
-}
-
-/** Which part of a place's photo a canvas shows, and how much larger than the photo. */
-export function framePlace(place: Place, width: number, height: number, framing: Framing) {
-  const zoomX = Math.max(width / SPAN, height / place.height);
-  const squeeze = framing.strip ? clamp((zoomX * STRIP_SPAN) / height, 1, MOST_SQUEEZE) : 1;
-  const zoomY = zoomX / squeeze;
-  const left = (SPAN - width / zoomX) / 2;
-  const top = clamp(
-    (place.focus ?? place.horizon) - (framing.horizon * height) / zoomY,
-    0,
-    place.height - height / zoomY,
-  );
-  return { zoomX, zoomY, left, top };
 }
 
 /** Packed per-frame ephemeral air geometry (coordinates, radii, widths, colours, and alpha). */
@@ -215,6 +200,12 @@ export class LookEngine {
   /** How much of its usual work a frame does. Falls when the device cannot keep up. */
   effort = 1;
 
+  /**
+   * The part that can be seen, from its top to its bottom as fractions of the height. A finished
+   * picture is kept alive only there.
+   */
+  seen: readonly [number, number] = [0, 1];
+
   private framing: Framing;
   private scene: Scene | null = null;
   private current: View | null = null;
@@ -289,7 +280,17 @@ export class LookEngine {
     if (!this.width || !this.height) return;
     const { subject } = scene;
     const { place } = subject;
-    const { zoomX, zoomY, left, top } = framePlace(place, this.width, this.height, this.framing);
+    const zoomX = Math.max(this.width / SPAN, this.height / place.height);
+    const squeeze = this.framing.strip
+      ? clamp((zoomX * STRIP_SPAN) / this.height, 1, MOST_SQUEEZE)
+      : 1;
+    const zoomY = zoomX / squeeze;
+    const left = (SPAN - this.width / zoomX) / 2;
+    const top = clamp(
+      (place.focus ?? place.horizon) - (this.framing.horizon * this.height) / zoomY,
+      0,
+      place.height - this.height / zoomY,
+    );
     const sunX = this.width * place.sun;
     const skyEnds = (subject.skylineAt(left + sunX / zoomX) - top) * zoomY;
     const sunY =
@@ -430,11 +431,12 @@ export class LookEngine {
 
     const rate = (age < SETTLED_SECONDS ? mix(330, 130, smooth(2, 6, age)) : 90) * pace;
     const paintedPx = this.painted * width;
-    for (let i = 0; i < rate; i++) {
+    const [top, bottom] = this.finished ? this.seen : [0, 1];
+    for (let i = 0; i < rate * (bottom - top); i++) {
       const x = this.nextRand() * width;
       const view = x < covered ? current : x < paintedPx ? previous : null;
-      if (view) this.emitStroke(view, x, this.nextRand() * height, 1);
-      if (i % 5 < 2 && covered > 0) this.sharpen(current, covered);
+      if (view) this.emitStroke(view, x, mix(top, bottom, this.nextRand()) * height, 1);
+      if (i % 5 < 2 && covered > 0) this.sharpen(current, covered, top, bottom);
     }
   }
 
@@ -595,11 +597,11 @@ export class LookEngine {
     }
   }
 
-  private sharpen(view: View, covered: number) {
+  private sharpen(view: View, covered: number, top: number, bottom: number) {
     const { map, width: sw, height: sh, scale } = view.subject;
     for (let attempt = 0; attempt < 3; attempt++) {
       const x = this.nextRand() * this.width;
-      const y = this.nextRand() * this.height;
+      const y = mix(top, bottom, this.nextRand()) * this.height;
       if (x >= covered) continue;
       const col = clamp(((view.left + x * view.invZoomX) * scale) | 0, 0, sw - 1);
       const row = clamp(((view.top + y * view.invZoomY) * scale) | 0, 0, sh - 1);
