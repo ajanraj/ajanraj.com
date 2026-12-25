@@ -13,6 +13,8 @@ import { PagePainting, useFullViewOpen, usePagePlace } from "@/components/painti
 import TanStackQueryDevtools from "@/integrations/tanstack-query/devtools";
 
 import appCss from "@/styles.css?url";
+import bodyFont from "@fontsource/lora/files/lora-latin-400-normal.woff2?url";
+import headingFont from "@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url";
 
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -65,19 +67,14 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         rel: "stylesheet",
         href: appCss,
       },
-      {
-        rel: "preconnect",
-        href: "https://fonts.googleapis.com",
-      },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous",
-      },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Instrument+Serif:ital@0;1&family=Lora:wght@400;700&display=swap",
-      },
+      // The two fonts at the top of every page, so its text doesn't change shape after it shows up.
+      ...[bodyFont, headingFont].map((href) => ({
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        href,
+        crossOrigin: "anonymous" as const,
+      })),
     ],
     scripts: [
       {
@@ -102,7 +99,7 @@ function RootComponent() {
         <HeadContent />
       </head>
       <body className="antialiased font-sans flex flex-col min-h-screen">
-        {/* Keeps first-load entrances from moving for visitors who prefer reduced motion. */}
+        {/* Keeps hover and tooltip animations from moving for visitors who prefer reduced motion. */}
         <MotionConfig reducedMotion="user">
           <Painting
             place={place}

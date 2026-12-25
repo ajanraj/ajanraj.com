@@ -59,7 +59,7 @@ function ProductCutout({ item, reduceMotion, delay }: ProductCutoutProps) {
   };
 
   return (
-    <motion.article className="group" {...enterMotion({ reduceMotion, y: 12, delay })}>
+    <article className="group" {...enterMotion({ y: 12, delay })}>
       <a
         aria-label={`View ${item.name} at ${item.linkLabel}`}
         className="block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
@@ -87,7 +87,7 @@ function ProductCutout({ item, reduceMotion, delay }: ProductCutoutProps) {
       </h3>
       <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">{item.note}</p>
       <ProductLink item={item} />
-    </motion.article>
+    </article>
   );
 }
 
@@ -99,13 +99,13 @@ function FeaturedCutout({ item, reduceMotion, delay }: ProductCutoutProps) {
   };
 
   return (
-    <motion.a
+    <a
       aria-label={`View ${item.name} at ${item.linkLabel}`}
       className="block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
       href={item.href}
       rel={item.affiliate ? "noopener noreferrer sponsored" : "noopener noreferrer"}
       target="_blank"
-      {...enterMotion({ reduceMotion, y: 14, delay })}
+      {...enterMotion({ y: 14, delay })}
     >
       <motion.img
         alt={item.name}
@@ -115,7 +115,7 @@ function FeaturedCutout({ item, reduceMotion, delay }: ProductCutoutProps) {
         transition={hoverTransition}
         whileHover={reduceMotion ? undefined : { rotate: 0, scale: scale * 1.025, y: -6 }}
       />
-    </motion.a>
+    </a>
   );
 }
 
@@ -131,8 +131,8 @@ function GearPage() {
   }
 
   return (
-    <motion.main className="page-inset" {...enterMotion({ reduceMotion, y: 12, duration: 0.32 })}>
-      <motion.header {...enterMotion({ reduceMotion, y: 10, delay: 0.04 })}>
+    <main className="page-inset" {...enterMotion({ y: 12, duration: 0.32 })}>
+      <header {...enterMotion({ y: 10, delay: 0.04 })}>
         <h1 className="page-title">Things I use</h1>
         <p className="page-intro">
           Objects that help me remember, make, move, and occasionally switch off.
@@ -140,7 +140,7 @@ function GearPage() {
         <p className="mt-5 max-w-lg font-mono text-[10px] uppercase leading-relaxed tracking-[0.14em] text-muted-foreground/80">
           Some links are affiliate links. They never change what I recommend or what you pay.
         </p>
-      </motion.header>
+      </header>
 
       <section className="mt-14" aria-labelledby="gear-remember">
         <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
@@ -162,30 +162,30 @@ function GearPage() {
           <div className="absolute left-4 top-3 h-[360px] w-[280px]">
             <FeaturedCutout item={iphone} reduceMotion={reduceMotion} delay={0.08} />
           </div>
-          <motion.div
+          <div
             className="absolute right-3 top-28 w-[220px]"
-            {...enterMotion({ reduceMotion, y: 8, delay: 0.13 })}
+            {...enterMotion({ y: 8, delay: 0.13 })}
           >
             <h2 className="page-heading text-3xl leading-none">{iphone.name}</h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{iphone.note}</p>
             <ProductLink item={iphone} />
-          </motion.div>
+          </div>
 
-          <motion.div
+          <div
             className="absolute bottom-52 left-3 z-10 w-[220px]"
-            {...enterMotion({ reduceMotion, y: 8, delay: 0.18 })}
+            {...enterMotion({ y: 8, delay: 0.18 })}
           >
             <h2 className="page-heading text-3xl leading-none">{fuji.name}</h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{fuji.note}</p>
             <ProductLink item={fuji} />
-          </motion.div>
+          </div>
           <div className="absolute bottom-52 right-[-1rem] h-[300px] w-[350px]">
             <FeaturedCutout item={fuji} reduceMotion={reduceMotion} delay={0.14} />
           </div>
 
-          <motion.div
+          <div
             className="absolute bottom-0 right-0 z-20 flex w-[400px] items-end justify-end gap-4"
-            {...enterMotion({ reduceMotion, y: 8, delay: 0.22 })}
+            {...enterMotion({ y: 8, delay: 0.22 })}
           >
             <div className="w-[220px] pb-3 text-right">
               <p className="page-heading text-balance text-xl leading-none">{memoryCard.name}</p>
@@ -194,7 +194,7 @@ function GearPage() {
             <div className="h-[120px] w-[120px] shrink-0">
               <FeaturedCutout item={memoryCard} reduceMotion={reduceMotion} delay={0.2} />
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -204,12 +204,12 @@ function GearPage() {
           className="mt-16 border-t border-dashed pt-8 sm:mt-20"
           key={section.number}
         >
-          <motion.p
+          <p
             className="font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground"
-            {...enterMotion({ reduceMotion, y: 8, delay: 0.04 })}
+            {...enterMotion({ y: 8, delay: 0.04 })}
           >
             {section.number} — <span id={`gear-${section.number}`}>{section.title}</span>
-          </motion.p>
+          </p>
           <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-14 sm:grid-cols-2">
             {section.items.map((item, itemIndex) => (
               <ProductCutout
@@ -222,6 +222,6 @@ function GearPage() {
           </div>
         </section>
       ))}
-    </motion.main>
+    </main>
   );
 }

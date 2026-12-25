@@ -162,7 +162,8 @@ const RESUME = {
         "Typed async Python API for running provider-native AI batch jobs across seven providers through one interface.",
       longDescription:
         "Batchwork is an open-source Python library for running provider-native batch jobs across OpenAI, Anthropic, Google Gemini, Groq, Mistral, Together AI, and xAI. It provides one typed async interface while handling provider-specific serialization, submission, polling, and result normalization. Batchwork supports text, embedding, and image workloads, with persistent polling, signed webhooks, structured content, tools, and remote media for production use.",
-      imagePath: "/projects/batchwork.png",
+      imagePath: "/projects/batchwork.webp",
+      socialImagePath: "/projects/batchwork.png",
       liveUrl: "https://batchwork.ajanraj.com/",
       githubUrl: "https://github.com/ajanraj/batchwork-ai",
       stack: ["Python 3.11+", "Pydantic", "HTTPX", "AsyncIO", "Upstash Redis"],
@@ -184,7 +185,8 @@ const RESUME = {
         "Free, open-source AI personal assistant combining 40+ language models with automation capabilities and service integrations.",
       longDescription:
         "OS Chat is a free, open-source AI personal assistant that combines 40+ language models with powerful automation capabilities. Deploy background agents, connect your favorite services (Gmail, Calendar, Notion, GitHub), and get things done through natural conversation. Features smart automation with background agents that can run on schedules with email notifications, direct integration with 10+ productivity services, access to the latest AI models from OpenAI, Anthropic, Google, Meta, and more in one interface, and a truly personalized experience with customizable personality traits and preferences.",
-      imagePath: "/projects/oschat.png",
+      imagePath: "/projects/oschat.webp",
+      socialImagePath: "/projects/oschat.png",
       liveUrl: "https://oschat.ai",
       githubUrl: "https://github.com/ajanraj/OpenChat",
       stack: [
@@ -222,7 +224,8 @@ const RESUME = {
         "Image editor powered by Gemini 2.5 flash with node graph interface for text-to-image generation and editing.",
       longDescription:
         "Nano Banana is an advanced image generation and editing tool built with Next.js 15 and React 19. It features a node graph editor powered by React Flow that allows users to create from text prompts, edit existing images, or combine multiple sources into new results. Using Google's Generative AI with the gemini-2.5-flash-image-preview model, it provides powerful image manipulation capabilities through an intuitive visual interface with drag-and-drop functionality and prompt presets.",
-      imagePath: "/projects/nano-banana.png",
+      imagePath: "/projects/nano-banana.webp",
+      socialImagePath: "/projects/nano-banana.png",
       cropImage: true,
       liveUrl: "https://image-editor-navy.vercel.app/",
       githubUrl: "https://github.com/ajanraj/image-editor",

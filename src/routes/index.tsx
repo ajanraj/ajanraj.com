@@ -2,8 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { endOfWeek, startOfDay, subDays } from "date-fns";
 import { ChevronRight } from "lucide-react";
-import { motion } from "framer-motion";
-import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { z } from "zod";
 import { Contributions } from "@/components/contributions";
 import ProjectCard from "@/components/project-card";
@@ -115,15 +113,14 @@ function TimelineDetails({ dates, location }: { dates: string; location: string 
 
 function HomePage() {
   const { contributions } = Route.useLoaderData();
-  const reduceMotion = useReducedMotion();
-  const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
-  const sectionMotion = (delay = 0) => enterMotion({ reduceMotion, y: 10, duration: 0.28, delay });
-  const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
+  const pageMotion = enterMotion({ y: 12, duration: 0.32 });
+  const sectionMotion = (delay = 0) => enterMotion({ y: 10, duration: 0.28, delay });
+  const itemMotion = (delay = 0) => enterMotion({ y: 8, duration: 0.22, delay });
 
   return (
-    <motion.main {...pageMotion}>
+    <main {...pageMotion}>
       {/* Intro Section */}
-      <motion.div className="page-inset pb-4 sm:pb-5" {...sectionMotion(0.04)}>
+      <div className="page-inset pb-4 sm:pb-5" {...sectionMotion(0.04)}>
         <h1 className="page-title">{RESUME.name}</h1>
         {/* Sized to the screen so that neither line wraps on a phone. */}
         <div className="page-intro text-[clamp(0.8125rem,3.6vw,1.0625rem)]">
@@ -141,10 +138,10 @@ function HomePage() {
             in London.
           </p>
         </div>
-      </motion.div>
+      </div>
 
       {/* GitHub Recent Activity */}
-      <motion.div className="page-inset py-8" {...sectionMotion(0.08)}>
+      <div className="page-inset py-8" {...sectionMotion(0.08)}>
         <h2 className="section-title">Recent GitHub Activity</h2>
         <div className="mt-4">
           {contributions ? (
@@ -155,10 +152,10 @@ function HomePage() {
             </p>
           )}
         </div>
-      </motion.div>
+      </div>
 
       {/* About Me Section */}
-      <motion.div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.12)}>
+      <div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.12)}>
         <h2 className="section-title">About Me</h2>
         <div className="mt-3 space-y-4 leading-7 text-foreground/90">
           <p>
@@ -188,14 +185,14 @@ function HomePage() {
             my parents, and I carry that gratitude with me in everything I do.
           </p>
         </div>
-      </motion.div>
+      </div>
 
       {/* Publications Section */}
-      <motion.div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.16)}>
+      <div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.16)}>
         <h2 className="section-title">Publications</h2>
         <div className="mt-4 space-y-6">
           {RESUME.publications.map((publication, index) => (
-            <motion.article
+            <article
               className="grid items-start gap-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5"
               key={publication.title}
               {...itemMotion(0.2 + index * 0.04)}
@@ -251,17 +248,17 @@ function HomePage() {
                   </a>
                 </div>
               </div>
-            </motion.article>
+            </article>
           ))}
         </div>
-      </motion.div>
+      </div>
 
       {/* Experience Section */}
-      <motion.div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.2)}>
+      <div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.2)}>
         <h2 className="section-title">Experience</h2>
         <div className="mt-5 space-y-6">
           {RESUME.experience.map((experience, index) => (
-            <motion.div
+            <div
               key={`${experience.company}-${experience.role}-${experience.start_date}`}
               {...itemMotion(0.24 + index * 0.04)}
             >
@@ -286,17 +283,17 @@ function HomePage() {
                   />
                 </div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
-      </motion.div>
+      </div>
 
       {/* Education Section */}
-      <motion.div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.24)}>
+      <div className="page-inset border-t border-dashed py-8" {...sectionMotion(0.24)}>
         <h2 className="section-title">Education</h2>
         <div className="mt-5 space-y-6">
           {RESUME.education.map((education, index) => (
-            <motion.div key={education.institution} {...itemMotion(0.28 + index * 0.04)}>
+            <div key={education.institution} {...itemMotion(0.28 + index * 0.04)}>
               <div className="grid gap-x-5 gap-y-1 sm:grid-cols-[1fr_auto]">
                 <div>
                   <h3>{education.institution}</h3>
@@ -309,22 +306,22 @@ function HomePage() {
                   location={education.location}
                 />
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
-      </motion.div>
+      </div>
 
       {/* Projects Section */}
-      <motion.div className="page-inset border-t border-dashed pt-8" {...sectionMotion(0.28)}>
+      <div className="page-inset border-t border-dashed pt-8" {...sectionMotion(0.28)}>
         <h2 className="section-title">Projects</h2>
         <p className="mt-3 mb-6 text-muted-foreground">
           Here are some of my notable projects that showcase my skills and interests:
         </p>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           {RESUME.projects.slice(0, 4).map((project, index) => (
-            <motion.div key={project.name} {...itemMotion(0.32 + index * 0.04)}>
-              <ProjectCard project={project} />
-            </motion.div>
+            <div key={project.name} {...itemMotion(0.32 + index * 0.04)}>
+              <ProjectCard project={project} imageLoading="lazy" />
+            </div>
           ))}
         </div>
         <div className="mt-6 flex justify-center">
@@ -334,7 +331,7 @@ function HomePage() {
             </Link>
           </Button>
         </div>
-      </motion.div>
-    </motion.main>
+      </div>
+    </main>
   );
 }

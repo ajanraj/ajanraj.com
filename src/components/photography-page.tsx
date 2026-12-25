@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
 import { PhotoGallery, PhotoPreview, PREVIEW_COUNT } from "./photo-gallery";
 import {
   knownTripName,
@@ -11,12 +10,10 @@ import {
 } from "./photography-skeleton";
 import { Skeleton } from "./ui/skeleton";
 import { enterMotion } from "@/components/motion/enter";
-import { useReducedMotion } from "@/lib/use-reduced-motion";
 import type { Photo, PhotoInventory } from "@/lib/photography/types";
 
 export function PhotographyPage({ tripId, other = false }: { tripId?: string; other?: boolean }) {
   const index = !tripId && !other;
-  const reduceMotion = useReducedMotion();
   // UTC, so the server and browser agree on the year.
   const [year] = useState(() => new Date().getUTCFullYear());
   const { data, isPending, isError, refetch } = useQuery({
@@ -36,8 +33,8 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
     ? (trip?.name ?? "Trip not found")
     : (knownTripName(tripId) ?? (isError ? "Photos" : <TextSkeleton>Photographs</TextSkeleton>));
   return (
-    <motion.main className="page-inset" {...enterMotion({ reduceMotion, y: 0, duration: 0.32 })}>
-      <motion.div {...enterMotion({ reduceMotion, y: 22, delay: 0.04 })}>
+    <main className="page-inset" {...enterMotion({ y: 0, duration: 0.32 })}>
+      <div {...enterMotion({ y: 22, delay: 0.04 })}>
         {/* In the reading column like every other page. Only the photos below it are wider. */}
         {index && <h1 className="page-title">Photos</h1>}
         {!index && (
@@ -56,9 +53,9 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
             }
           />
         )}
-      </motion.div>
+      </div>
       {/* Only fades, because a linked trip has to be in its place when the page scrolls to it. */}
-      <motion.div {...enterMotion({ reduceMotion, y: 0, delay: 0.1 })}>
+      <div {...enterMotion({ y: 0, delay: 0.1 })}>
         <div className={index && !isError ? "photography-wide" : undefined}>
           {isPending ? (
             <>
@@ -82,7 +79,7 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
             <PhotoCollection data={data} tripId={tripId} other={other} loadedLate={loadedLate} />
           )}
         </div>
-      </motion.div>
+      </div>
       <Link
         to="/gear"
         className="mt-8 inline-block text-xs text-muted-foreground underline underline-offset-4"
@@ -93,7 +90,7 @@ export function PhotographyPage({ tripId, other = false }: { tripId?: string; ot
         © {year} Ajan Raj. All photos are my original work and may not be used, reproduced, or
         distributed without permission.
       </p>
-    </motion.main>
+    </main>
   );
 }
 

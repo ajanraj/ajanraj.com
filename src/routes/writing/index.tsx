@@ -1,6 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion } from "framer-motion";
-import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ArrowRight } from "lucide-react";
 import { enterMotion } from "@/components/motion/enter";
 import { getPosts } from "@/data/posts";
@@ -45,20 +43,19 @@ export const Route = createFileRoute("/writing/")({
 
 function WritingPage() {
   const posts = Route.useLoaderData();
-  const reduceMotion = useReducedMotion();
-  const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
-  const sectionMotion = (delay = 0) => enterMotion({ reduceMotion, y: 10, duration: 0.28, delay });
-  const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
+  const pageMotion = enterMotion({ y: 12, duration: 0.32 });
+  const sectionMotion = (delay = 0) => enterMotion({ y: 10, duration: 0.28, delay });
+  const itemMotion = (delay = 0) => enterMotion({ y: 8, duration: 0.22, delay });
 
   return (
-    <motion.main className="page-inset" {...pageMotion}>
-      <motion.div {...sectionMotion(0.04)}>
+    <main className="page-inset" {...pageMotion}>
+      <div {...sectionMotion(0.04)}>
         <h1 className="page-title">Writing</h1>
         <p className="page-intro">Some of my notes and thoughts.</p>
-      </motion.div>
+      </div>
       <ul className="mt-8 divide-y divide-border/40 border-y border-border/40">
         {posts.map((post, index) => (
-          <motion.li key={post.slug} {...itemMotion(0.12 + index * 0.03)}>
+          <li key={post.slug} {...itemMotion(0.12 + index * 0.03)}>
             <Link
               aria-labelledby={post.slug}
               className="group grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-2 rounded-sm py-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:grid-cols-[7rem_1fr_auto] sm:gap-x-5 sm:py-6"
@@ -87,9 +84,9 @@ function WritingPage() {
                 className="col-start-2 row-start-1 size-4 text-muted-foreground group-hover:text-primary motion-safe:transition-transform motion-safe:group-hover:translate-x-1 sm:col-start-3 sm:mt-2"
               />
             </Link>
-          </motion.li>
+          </li>
         ))}
       </ul>
-    </motion.main>
+    </main>
   );
 }
