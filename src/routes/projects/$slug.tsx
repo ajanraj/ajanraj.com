@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import RESUME from "@/data/resume";
 import { enterMotion } from "@/components/motion/enter";
+import { SITE_URL } from "@/lib/feeds";
 import { GitHubIcon } from "@/components/GitHubIcon";
 
 export const Route = createFileRoute("/projects/$slug")({
@@ -21,6 +22,8 @@ export const Route = createFileRoute("/projects/$slug")({
     if (!loaderData) {
       return { meta: [{ title: "Project Not Found | Ajan Raj" }] };
     }
+    // Link previews ignore a picture without its full address.
+    const image = loaderData.imagePath && new URL(loaderData.imagePath, SITE_URL).href;
     return {
       meta: [
         { title: `${loaderData.name} | Ajan Raj` },
@@ -29,11 +32,11 @@ export const Route = createFileRoute("/projects/$slug")({
         { property: "og:description", content: loaderData.description },
         { property: "og:type", content: "article" },
         { property: "og:url", content: `https://ajanraj.com/projects/${loaderData.slug}` },
-        ...(loaderData.imagePath ? [{ property: "og:image", content: loaderData.imagePath }] : []),
-        { name: "twitter:card", content: loaderData.imagePath ? "summary_large_image" : "summary" },
+        ...(image ? [{ property: "og:image", content: image }] : []),
+        { name: "twitter:card", content: image ? "summary_large_image" : "summary" },
         { name: "twitter:title", content: `${loaderData.name} | Ajan Raj` },
         { name: "twitter:description", content: loaderData.description },
-        ...(loaderData.imagePath ? [{ name: "twitter:image", content: loaderData.imagePath }] : []),
+        ...(image ? [{ name: "twitter:image", content: image }] : []),
       ],
       links: [{ rel: "canonical", href: `https://ajanraj.com/projects/${loaderData.slug}` }],
     };

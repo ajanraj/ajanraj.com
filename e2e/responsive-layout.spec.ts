@@ -91,22 +91,25 @@ test("a long post lists its sections, marks the one being read, and leads to the
 }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/writing/reducing-codex-token-usage-with-subagents");
+  // It has sections shorter than the window, which are the easy ones to mark wrongly.
+  await page.goto("/writing/rise-of-agents");
   await expect(page.locator(".glass-surface--svg")).toBeVisible();
 
   const contents = page.getByRole("navigation", { name: "On this page" });
-  const section = contents.getByRole("link", { name: "Use /goal, not Ultra" });
-  await section.click();
-  await expect(page.getByRole("heading", { name: "Use /goal, not Ultra" })).toBeInViewport();
-  await expect(section).toHaveAttribute("aria-current", "location");
-  await expect(section).toBeInViewport();
+  for (const link of await contents.getByRole("link").all()) {
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "location");
+    await expect(link).toBeInViewport();
+  }
   await expectPageToFit(page);
 
   // Without room beside the text, the list is folded away above it.
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/writing/reducing-codex-token-usage-with-subagents");
+  await expect(page.locator(".glass-surface--svg")).toBeVisible();
   await expect(contents).toHaveCount(0);
   await page.locator("summary", { hasText: "On this page" }).click();
-  await section.click();
+  await contents.getByRole("link", { name: "Use /goal, not Ultra" }).click();
   await expect(page.getByRole("heading", { name: "Use /goal, not Ultra" })).toBeInViewport();
 
   const next = page.getByRole("link", { name: /^Read next/ });

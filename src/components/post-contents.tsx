@@ -60,16 +60,19 @@ export function PostContents({ headings }: { headings: Heading[] }) {
   );
 }
 
-/** The section being read: the last one whose heading has passed the top third of the window. */
+/** The section being read: the last one whose heading has reached the top of the window. */
 function useCurrentHeading(headings: Heading[]) {
   const [current, setCurrent] = useState<string>();
   useEffect(() => {
     const update = () => {
-      const passed = headings.filter(({ id }) => {
+      // The last sections of a post may be too short to ever reach the top.
+      const atEnd = window.innerHeight + window.scrollY >= document.body.scrollHeight - 1;
+      const reached = headings.filter(({ id }) => {
         const top = document.getElementById(id)?.getBoundingClientRect().top;
-        return top !== undefined && top < window.innerHeight / 3;
+        // A followed link leaves its heading 24px from the top.
+        return atEnd || (top !== undefined && top < 100);
       });
-      setCurrent(passed.at(-1)?.id);
+      setCurrent(reached.at(-1)?.id);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
