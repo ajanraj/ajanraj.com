@@ -19,7 +19,7 @@
     "photos:validate": "bun scripts/validate-photography.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1191.0",
+    "@aws-sdk/client-s3": "^3.1195.0",
     "@content-collections/core": "^0.15.5",
     "@content-collections/vite": "^0.3.2",
     "@fontsource/geist-mono": "^5.3.1",
