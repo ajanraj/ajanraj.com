@@ -1,51 +1,44 @@
-import { Link } from "@tanstack/react-router";
 import { describe, expect, it } from "vite-plus/test";
-import { parseMarkdownMarkup } from "../components/Markdown";
 import { renderMarkdown } from "./markdown";
 
 describe("renderMarkdown", () => {
-  it("extracts heading IDs, text, and levels", async () => {
-    const result = await renderMarkdown("# Hello *world*\n\n### API & SDK");
+  it("links headings by their text, and tells repeated ones apart", () => {
+    const html = renderMarkdown("## API & `SDK`\n\n## Notes\n\n## Notes");
 
-    expect(result.headings).toEqual([
-      { id: "hello-world", text: "Hello world", level: 1 },
-      { id: "api--sdk", text: "API & SDK", level: 3 },
-    ]);
+    expect(html).toContain('id="api--sdk"');
+    expect(html).toContain('href="#api--sdk"');
+    expect(html).toContain('id="notes"');
+    expect(html).toContain('id="notes-1"');
   });
 
-  it("wraps headings with autolink anchors", async () => {
-    const result = await renderMarkdown("## Linked heading");
-
-    expect(result.markup).toBe(
-      '<h2 id="linked-heading"><a class="anchor" href="#linked-heading">Linked heading</a></h2>',
+  it("renders tables and Markdown inside expandable sections", () => {
+    const html = renderMarkdown(
+      "| Name |\n| --- |\n| A |\n\n<details>\n<summary>More</summary>\n\n**Bold**\n\n</details>",
     );
+
+    expect(html).toMatch(/<td[^>]*>A<\/td>/);
+    expect(html).toMatch(/<details>\s*<summary>More<\/summary>\s*<p[^>]*><strong[^>]*>Bold/);
   });
 
-  it("renders GFM tables and preserves raw HTML", async () => {
-    const result = await renderMarkdown(`| Name | Value |
-| --- | --- |
-| A | B |
+  it("colours code and gives it a copy button", () => {
+    const html = renderMarkdown('```toml\nname = "x"\n```');
 
-<section data-kind="raw"><strong>Raw</strong></section>`);
-
-    // Whitespace between table tags varies across hast versions and is dropped when rendered.
-    expect(result.markup.replace(/>\s+</g, "><")).toContain(
-      "<table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody><tr><td>A</td><td>B</td></tr></tbody></table>",
-    );
-    expect(result.markup).toContain('<section data-kind="raw"><strong>Raw</strong></section>');
+    expect(html).toMatch(/<span style="color:#[0-9a-f]+">"x"/);
+    expect(html).toContain('data-code-action="copy"');
   });
-});
 
-describe("parseMarkdownMarkup", () => {
-  it("converts internal anchors to router links", () => {
-    const result = parseMarkdownMarkup('<a href="/writing/">Internal</a>');
+  it("draws diagrams, each with ids of its own", () => {
+    const diagram = (title: string) =>
+      `\`\`\`mermaid\nflowchart TD\naccTitle: ${title}\nA --> B\n\`\`\``;
+    const html = renderMarkdown(`${diagram("One")}\n\n${diagram("Two")}`);
+    const ids = [...html.matchAll(/<title id="([^"]+)"/g)].map(([, id]) => id);
 
-    expect(result).toMatchObject({
-      type: Link,
-      props: {
-        to: "/writing/",
-        children: "Internal",
-      },
-    });
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it("stops the build on a broken diagram or HTML it would otherwise leave out", () => {
+    expect(() => renderMarkdown("```mermaid\nflowchart TD\nA[[[\n```")).toThrow();
+    expect(() => renderMarkdown("<section>Text</section>")).toThrow("does not allow");
   });
 });

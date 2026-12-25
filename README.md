@@ -9,7 +9,7 @@ This repository contains the source code for [ajanraj.com](https://ajanraj.com).
 ## Features
 
 - **Modern Stack**: Built with TanStack Start, TanStack Router, React 19, TypeScript, and TailwindCSS 4
-- **Writing with MDX**: Fully-featured writing section with MDX support, including math notation via KaTeX
+- **Writing in Markdown**: Posts become finished HTML when the site is built, with coloured code ([Highlights](https://diffs.com/highlights)) and Mermaid diagrams ([Pele](https://pele.run)), read by [Words](https://diffs.com/words)
 - **Responsive Design**: Mobile-first approach with elegant navigation for all device sizes
 - **Dark Mode**: Static dark mode implementation
 - **Photo Gallery**: Photo showcase with Cloudflare R2 integration and optimized image loading

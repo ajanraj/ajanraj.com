@@ -3,15 +3,9 @@ import { motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { NotFound } from "@/components/not-found";
 import { Badge } from "@/components/ui/badge";
-import { Markdown } from "@/components/Markdown";
-import { allPosts } from "content-collections";
+import { PostBody } from "@/components/post-body";
+import { getPost } from "@/data/posts";
 import { enterMotion } from "@/components/motion/enter";
-
-const postsBySlug = new Map(
-  allPosts
-    .filter((post) => !post.private && post.published !== false)
-    .map((post) => [post.slug, post] as const),
-);
 
 function formatDate(dateString: string) {
   const date = new Date(dateString);
@@ -24,8 +18,8 @@ function formatDate(dateString: string) {
 }
 
 export const Route = createFileRoute("/writing/$slug")({
-  loader: ({ params }) => {
-    const post = postsBySlug.get(params.slug);
+  loader: async ({ params }) => {
+    const post = await getPost({ data: params.slug });
     if (!post) {
       throw notFound();
     }
@@ -111,10 +105,7 @@ function WritingPost() {
             )}
           </motion.header>
           <motion.div {...sectionMotion(0.12)}>
-            <Markdown
-              className="prose prose-invert max-w-none [overflow-wrap:anywhere]"
-              content={metadata.content}
-            />
+            <PostBody html={metadata.html} />
           </motion.div>
         </article>
       </div>

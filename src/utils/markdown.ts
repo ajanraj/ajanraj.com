@@ -1,54 +1,80 @@
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkGfm from "remark-gfm";
-import remarkRehype from "remark-rehype";
-import rehypeRaw from "rehype-raw";
-import rehypeSlug from "rehype-slug";
-import rehypeAutolinkHeadings from "rehype-autolink-headings";
-import rehypeStringify from "rehype-stringify";
-import { visit } from "unist-util-visit";
-import { toString } from "hast-util-to-string";
+import { createHighlightsPlugin } from "@pierre/words/highlights";
+import { createHtmlRenderer } from "@pierre/words/html";
+import { renderToHtml } from "@pierre/words";
+import tokyoNight from "@pierre/highlights/themes/tokyo-night";
+import GithubSlugger from "github-slugger";
+import { render as renderDiagram } from "pele";
 
-export type MarkdownHeading = {
-  id: string;
-  text: string;
-  level: number;
+/** The raw HTML a post may use, with the attributes it may have. */
+const allowedHtml = {
+  a: ["href", "target", "rel"],
+  code: [],
+  details: ["open"],
+  summary: [],
 };
 
-export type MarkdownResult = {
-  markup: string;
-  headings: Array<MarkdownHeading>;
-};
+const highlighter = createHighlightsPlugin({ theme: tokyoNight });
 
-export async function renderMarkdown(content: string): Promise<MarkdownResult> {
-  const headings: Array<MarkdownHeading> = [];
+/**
+ * Turns a post into finished HTML. This runs when the site is built, so a mistake in a post stops the
+ * build and visitors download neither the Markdown nor the tools that read it.
+ */
+export function renderMarkdown(markdown: string): string {
+  const decode = (output: Uint8Array) => new TextDecoder().decode(output);
+  // The renderer leaves out any other HTML without saying so.
+  const kept = decode(renderToHtml(markdown, { allowedHtml }));
+  if (kept !== decode(renderToHtml(markdown))) {
+    throw new Error("This post uses HTML that renderMarkdown does not allow.");
+  }
 
-  const result = await unified()
-    .use(remarkParse)
-    .use(remarkGfm)
-    .use(remarkRehype, { allowDangerousHtml: true })
-    .use(rehypeRaw)
-    .use(rehypeSlug)
-    .use(rehypeAutolinkHeadings, {
-      behavior: "wrap",
-      properties: { className: ["anchor"] },
-    })
-    .use(() => (tree) => {
-      visit(tree, "element", (node: any) => {
-        if (["h1", "h2", "h3", "h4", "h5", "h6"].includes(node.tagName)) {
-          headings.push({
-            id: node.properties?.id || "",
-            text: toString(node),
-            level: parseInt(node.tagName.charAt(1), 10),
-          });
-        }
-      });
-    })
-    .use(rehypeStringify)
-    .process(content);
+  const slugger = new GithubSlugger();
+  let diagrams = 0;
+  const linkHeading = (html: string) =>
+    html.replace(
+      /^<(h\d)([^>]*)>(.*)<\/\1>$/s,
+      (_, tag: string, attributes: string, inner: string) => {
+        const id = slugger.slug(toText(inner));
+        return `<${tag} id="${id}"${attributes}><a class="anchor" href="#${id}">${inner}</a></${tag}>`;
+      },
+    );
 
-  return {
-    markup: String(result),
-    headings,
-  };
+  const renderer = createHtmlRenderer({
+    allowedHtml,
+    lineNumbers: false,
+    controls: { code: { copy: true, download: false } },
+    components: {
+      h1: linkHeading,
+      h2: linkHeading,
+      h3: linkHeading,
+      h4: linkHeading,
+      h5: linkHeading,
+      h6: linkHeading,
+    },
+    plugins: {
+      code: highlighter,
+      renderers: [
+        {
+          language: "mermaid",
+          render: ({ code }) =>
+            `<figure class="diagram">${renderDiagram(code, { idPrefix: `diagram-${++diagrams}-` }).svg}</figure>`,
+        },
+      ],
+    },
+  });
+  const { html } = renderer.render(markdown, false);
+  renderer.dispose();
+  return html;
 }
+
+const ENTITIES = new Map([
+  ["&amp;", "&"],
+  ["&lt;", "<"],
+  ["&gt;", ">"],
+  ["&quot;", '"'],
+  ["&#39;", "'"],
+]);
+
+const toText = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => ENTITIES.get(entity) ?? entity);

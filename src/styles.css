@@ -128,24 +128,6 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-.katex-display > .katex {
-  color: #fff;
-  display: inline-block;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow-x: scroll;
-  text-align: initial;
-}
-.katex {
-  font:
-    normal 1.21em KaTeX_Main,
-    Times New Roman,
-    serif;
-  line-height: 1.2;
-  white-space: normal;
-  text-indent: 0;
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -192,6 +174,82 @@
 .prose h5 a.anchor,
 .prose h6 a.anchor {
   text-decoration: none;
+}
+
+.prose :not(pre) > code {
+  padding: 0.15em 0.4em;
+  border: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+  border-radius: 5px;
+  background: var(--card);
+  font-weight: 400;
+}
+/* The typography plugin prints backticks around inline code. */
+.prose :not(pre) > code::before, .prose :not(pre) > code::after {
+  content: none;
+}
+
+.prose [data-markdown="code-block"] {
+  --edge: color-mix(in srgb, var(--border) 35%, transparent);
+  margin-block: 1.75em;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--background) 70%, #000);
+  overflow: hidden;
+}
+.prose [data-markdown="code-header"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 1rem;
+  border-bottom: 1px solid var(--edge);
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+.prose [data-code-action="copy"] {
+  min-height: 2.25rem;
+  padding-inline: 1rem;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .prose [data-code-action="copy"] {
+    min-height: 2.75rem;
+  }
+}
+@media (hover: hover) {
+  .prose [data-code-action="copy"]:hover {
+    color: var(--foreground);
+  }
+}
+.prose [data-code-action="copy"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+.prose [data-markdown="code-block"] pre {
+  margin: 0;
+  background: none;
+}
+
+.prose summary {
+  cursor: pointer;
+}
+
+.prose .diagram {
+  --pele-bg: var(--background);
+  --pele-fg: var(--foreground);
+  --pele-muted: var(--muted-foreground);
+  --pele-line: var(--border);
+  --pele-surface: var(--card);
+  --pele-surface-alt: var(--muted);
+  --pele-border: var(--primary);
+  --pele-accent: var(--primary);
+  --pele-font: var(--font-sans);
+  --pele-radius: 10px;
+  margin-block: 2em;
+}
+.prose .diagram svg {
+  margin-inline: auto;
 }
 
 .page-heading {

@@ -1,6 +1,7 @@
 import { defineCollection, defineConfig } from "@content-collections/core";
 import { z } from "zod";
 import matter from "gray-matter";
+import { renderMarkdown } from "./src/utils/markdown";
 
 function extractFrontMatter(content: string) {
   const { data, content: body, excerpt } = matter(content, { excerpt: true });
@@ -27,16 +28,12 @@ const posts = defineCollection({
   transform: ({ content, ...post }) => {
     const frontMatter = extractFrontMatter(content);
 
-    const headerImageMatch = content.match(/!\[([^\]]*)\]\(([^)]+)\)/);
-    const headerImage = headerImageMatch ? headerImageMatch[2] : undefined;
-
     return {
       ...post,
       slug: post._meta.path,
       excerpt: frontMatter.excerpt,
       description: frontMatter.data.description,
-      headerImage,
-      content: frontMatter.body,
+      html: renderMarkdown(frontMatter.body),
     };
   },
 });
