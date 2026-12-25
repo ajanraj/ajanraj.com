@@ -14,14 +14,18 @@ const AT_ONCE = 3;
 /** The painting starts with loose strokes and is finished well within this time. */
 const PAINTING_MS = 9000;
 
+async function read(path: string) {
+  const response = await fetch(SITE + path);
+  if (!response.ok) throw new Error(`${path} answered with ${response.status}.`);
+  return response.text();
+}
+
 async function pagesWithCard() {
-  const sitemap = await (await fetch(`${SITE}/sitemap.xml`)).text();
+  const sitemap = await read("/sitemap.xml");
   const paths = [...sitemap.matchAll(/<loc>https?:\/\/[^/<]+([^<]*)<\/loc>/g)].map(
     ([, path]) => path,
   );
-  const pages = await Promise.all(
-    paths.map(async (path) => ({ path, html: await (await fetch(SITE + path)).text() })),
-  );
+  const pages = await Promise.all(paths.map(async (path) => ({ path, html: await read(path) })));
   return pages.filter(({ path, html }) => html.includes(cardPath(path))).map(({ path }) => path);
 }
 

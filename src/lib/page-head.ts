@@ -30,7 +30,7 @@ export function pageHead({
       { property: "og:type", content: type },
       { property: "og:url", content: url },
       // Link previews ignore a picture without its full address.
-      { property: "og:image", content: SITE_URL + image },
+      { property: "og:image", content: new URL(image, SITE_URL).href },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [{ rel: "canonical", href: url }],

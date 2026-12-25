@@ -9,9 +9,11 @@ export function PostBody({ html }: { html: string }) {
   // Links to other pages of the site switch to them without loading everything again.
   const followLink = (event: MouseEvent<HTMLElement>) => {
     if (!(event.target instanceof Element)) return;
-    const href = event.target.closest("a")?.getAttribute("href");
+    const link = event.target.closest("a");
+    const href = link?.getAttribute("href");
     const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-    if (!href?.startsWith("/") || newTab) return;
+    // A dot means a file, like /rss.xml, and two slashes another site.
+    if (!href || !/^\/(?!\/)[^.]*$/.test(href) || link?.target || newTab) return;
     event.preventDefault();
     void router.navigate({ href });
   };
