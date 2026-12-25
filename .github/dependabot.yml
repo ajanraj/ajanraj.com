@@ -43,17 +43,13 @@ updates:
       runtime:
         patterns:
           - "@aws-sdk/*"
+          - "@pierre/*"
           - date-fns
-          - gray-matter
-          - hast-util-to-string
-          - html-react-parser
+          - github-slugger
+          - pele
           - react
           - react-dom
           - react-hotkeys-hook
-          - "rehype-*"
-          - "remark-*"
-          - unified
-          - "unist-*"
           - zod
         update-types:
           - major

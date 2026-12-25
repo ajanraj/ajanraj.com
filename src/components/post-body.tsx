@@ -19,7 +19,7 @@ async function copyCode(event: MouseEvent<HTMLElement>) {
   if (!(event.target instanceof Element)) return;
   const button = event.target.closest<HTMLButtonElement>("[data-code-action=copy]");
   const code = button?.closest("[data-markdown=code-block]")?.querySelector("pre code");
-  if (!button || !code || button.dataset.busy) return;
+  if (!button || !code || button.dataset.busy !== undefined) return;
   const { textContent: label, ariaLabel } = button;
   const say = (text: string, name: string | null) => {
     button.textContent = text;
