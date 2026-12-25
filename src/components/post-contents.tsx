@@ -10,8 +10,6 @@ type Heading = { id: string; text: string };
  */
 export function PostContents({ headings }: { headings: Heading[] }) {
   const current = useCurrentHeading(headings);
-  if (headings.length < 3) return null;
-
   return (
     <>
       <details className="group mb-8 border-y border-border/40 xl:hidden">

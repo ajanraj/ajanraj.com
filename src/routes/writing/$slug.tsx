@@ -70,7 +70,8 @@ function WritingPost() {
   const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
 
   return (
-    <motion.main className="page-inset" {...pageMotion}>
+    // The key gives the next post a fresh page, instead of this one with other text.
+    <motion.main key={metadata.slug} className="page-inset" {...pageMotion}>
       <div className="relative">
         <article>
           <motion.header className="mb-8" {...sectionMotion(0.04)}>
@@ -106,7 +107,7 @@ function WritingPost() {
             )}
           </motion.header>
           <motion.div className="relative" {...sectionMotion(0.12)}>
-            <PostContents headings={metadata.headings} />
+            {metadata.headings.length > 2 && <PostContents headings={metadata.headings} />}
             <PostBody html={metadata.html} />
           </motion.div>
         </article>

@@ -91,13 +91,13 @@ test("a long post lists its sections, marks the one being read, and leads to the
 }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/writing/rise-of-agents");
+  await page.goto("/writing/reducing-codex-token-usage-with-subagents");
   await expect(page.locator(".glass-surface--svg")).toBeVisible();
 
   const contents = page.getByRole("navigation", { name: "On this page" });
-  const section = contents.getByRole("link", { name: "Why Terminal" });
+  const section = contents.getByRole("link", { name: "Use /goal, not Ultra" });
   await section.click();
-  await expect(page.getByRole("heading", { name: "Why Terminal" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Use /goal, not Ultra" })).toBeInViewport();
   await expect(section).toHaveAttribute("aria-current", "location");
   await expect(section).toBeInViewport();
   await expectPageToFit(page);
@@ -107,9 +107,17 @@ test("a long post lists its sections, marks the one being read, and leads to the
   await expect(contents).toHaveCount(0);
   await page.locator("summary", { hasText: "On this page" }).click();
   await section.click();
-  await expect(page.getByRole("heading", { name: "Why Terminal" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Use /goal, not Ultra" })).toBeInViewport();
 
-  await page.getByRole("link", { name: /^Read next/ }).click();
+  const next = page.getByRole("link", { name: /^Read next/ });
+  await next.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The Rise of Agents");
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  // The next post starts with its own list folded away.
+  await expect(page.locator("summary", { hasText: "On this page" })).toBeVisible();
+  await expect(contents).toHaveCount(0);
+
+  await next.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Personal Stack");
   // Too short to need a list.
   await expect(page.getByText("On this page")).toHaveCount(0);
