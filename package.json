@@ -15,6 +15,7 @@
     "format": "vp fmt",
     "lint": "vp lint",
     "check": "bun run photos:validate && bun run content:build && vp check",
+    "cards": "bun scripts/make-cards.ts",
     "photos:catalog": "bun scripts/catalog-photography.ts",
     "photos:validate": "bun scripts/validate-photography.ts"
   },

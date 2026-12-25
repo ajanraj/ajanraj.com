@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageHead } from "@/lib/page-head";
 import { motion, type Transition } from "framer-motion";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ArrowUpRight } from "lucide-react";
@@ -9,20 +10,12 @@ const GEAR_DESCRIPTION =
   "The cameras, desk tools, fitness gear, chargers, and everyday technology Ajan Raj uses.";
 
 export const Route = createFileRoute("/gear")({
-  head: () => ({
-    meta: [
-      { title: "Gear | Ajan Raj" },
-      { name: "description", content: GEAR_DESCRIPTION },
-      { property: "og:title", content: "Gear | Ajan Raj" },
-      { property: "og:description", content: GEAR_DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://ajanraj.com/gear" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Gear | Ajan Raj" },
-      { name: "twitter:description", content: GEAR_DESCRIPTION },
-    ],
-    links: [{ rel: "canonical", href: "https://ajanraj.com/gear" }],
-  }),
+  head: () =>
+    pageHead({
+      title: "Gear",
+      description: GEAR_DESCRIPTION,
+      path: "/gear",
+    }),
   component: GearPage,
 });
 
@@ -36,13 +29,12 @@ function ProductLink({ item }: { item: GearItem }) {
   return (
     <a
       aria-label={`View ${item.name} at ${item.linkLabel}`}
-      className="group/link mt-3 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground"
+      className="group/link mt-3 inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground"
       href={item.href}
       rel={item.affiliate ? "noopener noreferrer sponsored" : "noopener noreferrer"}
       target="_blank"
     >
       {item.linkLabel}
-      {item.affiliate ? " · affiliate" : ""}
       <ArrowUpRight
         aria-hidden="true"
         className="size-3 transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5"
@@ -137,8 +129,9 @@ function GearPage() {
         <p className="page-intro">
           Objects that help me remember, make, move, and occasionally switch off.
         </p>
-        <p className="mt-5 max-w-lg font-mono text-[10px] uppercase leading-relaxed tracking-[0.14em] text-muted-foreground/80">
-          Some links are affiliate links. They never change what I recommend or what you pay.
+        <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
+          The Amazon links are affiliate links, so I earn from qualifying purchases. That never
+          changes what I recommend or what you pay.
         </p>
       </header>
 

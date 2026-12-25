@@ -2,12 +2,12 @@ import { defineCollection, defineConfig } from "@content-collections/core";
 import { z } from "zod";
 import { renderMarkdown } from "./src/utils/markdown";
 
-function renderPost(content: string, file: string) {
+function render(content: string, file: string) {
   try {
     return renderMarkdown(content);
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : String(cause);
-    throw new Error(`Could not build content/writing/${file}. ${reason}`, { cause });
+    throw new Error(`Could not build content/${file}. ${reason}`, { cause });
   }
 }
 
@@ -31,10 +31,22 @@ const posts = defineCollection({
   transform: ({ content, ...post }) => ({
     ...post,
     slug: post._meta.path,
-    ...renderPost(content, post._meta.filePath),
+    ...render(content, `writing/${post._meta.filePath}`),
+  }),
+});
+
+/** What each project page tells below its picture. The file has the slug of the project. */
+const stories = defineCollection({
+  name: "stories",
+  directory: "./content/projects",
+  include: "*.md",
+  schema: z.object({ content: z.string() }),
+  transform: ({ content, _meta }) => ({
+    slug: _meta.path,
+    html: render(content, `projects/${_meta.filePath}`).html,
   }),
 });
 
 export default defineConfig({
-  content: [posts],
+  content: [posts, stories],
 });

@@ -1,14 +1,28 @@
 import type { MouseEvent } from "react";
+import { useRouter } from "@tanstack/react-router";
 
 const COPIED_MS = 2000;
 
-/** The text of a post, which was turned into HTML when the site was built. */
+/** The text of a post or project, which was turned into HTML when the site was built. */
 export function PostBody({ html }: { html: string }) {
+  const router = useRouter();
+  // Links to other pages of the site switch to them without loading everything again.
+  const followLink = (event: MouseEvent<HTMLElement>) => {
+    if (!(event.target instanceof Element)) return;
+    const href = event.target.closest("a")?.getAttribute("href");
+    const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (!href?.startsWith("/") || newTab) return;
+    event.preventDefault();
+    void router.navigate({ href });
+  };
   return (
     <div
       className="prose prose-invert max-w-none [overflow-wrap:anywhere]"
-      onClick={copyCode}
-      // Only ever my own posts, from content/writing.
+      onClick={(event) => {
+        followLink(event);
+        void copyCode(event);
+      }}
+      // Only ever my own files, from content.
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

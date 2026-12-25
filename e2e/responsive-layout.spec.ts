@@ -126,14 +126,45 @@ test("a long post lists its sections, marks the one being read, and leads to the
   await expect(page.getByText("On this page")).toHaveCount(0);
 });
 
-test("the sitemap only lists pages that exist", async ({ request }) => {
+test("a project tells its story, and leads to a post and the next project", async ({ page }) => {
+  await page.goto("/projects/os-chat");
+  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  await expect(page.locator("figure.diagram svg")).toBeVisible();
+
+  // Goes away if the link loads the whole page again.
+  await page.evaluate(() => (document.body.dataset.same = "yes"));
+  await page.getByRole("link", { name: "The Rise of Agents" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The Rise of Agents");
+  await expect(page.locator("body")).toHaveAttribute("data-same", "yes");
+
+  await page.goBack();
+  await page.getByRole("link", { name: /^Next project/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nano Banana");
+});
+
+test("every page in the sitemap exists and has a picture for link previews", async ({
+  request,
+}) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const paths = [...sitemap.matchAll(/<loc>https:\/\/ajanraj\.com([^<]+)<\/loc>/g)].map(
     ([, path]) => path,
   );
   expect(paths).toContain("/writing/rise-of-agents");
   for (const path of paths) {
-    expect((await request.get(path)).status(), path).toBe(200);
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    const html = await response.text();
+    const picture = /property="og:image" content="https:\/\/ajanraj\.com([^"]+)"/.exec(html)?.[1];
+    expect(picture, path).toBeDefined();
+    // A new page gets its picture from `bun run cards`.
+    const { status, type } = await request
+      .get(picture!)
+      .then((file) => ({ status: file.status(), type: file.headers()["content-type"] }));
+    expect({ path, status, type }).toEqual({
+      path,
+      status: 200,
+      type: expect.stringMatching(/^image\//),
+    });
   }
 });
 
