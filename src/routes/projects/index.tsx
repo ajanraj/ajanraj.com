@@ -1,6 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { motion } from "framer-motion";
-import { useReducedMotion } from "@/lib/use-reduced-motion";
 import ProjectCard from "@/components/project-card";
 import RESUME from "@/data/resume";
 import { enterMotion } from "@/components/motion/enter";
@@ -35,39 +33,38 @@ export const Route = createFileRoute("/projects/")({
 });
 
 function ProjectsPage() {
-  const reduceMotion = useReducedMotion();
-  const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
-  const sectionMotion = (delay = 0) => enterMotion({ reduceMotion, y: 10, duration: 0.28, delay });
-  const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
+  const pageMotion = enterMotion({ y: 12, duration: 0.32 });
+  const sectionMotion = (delay = 0) => enterMotion({ y: 10, duration: 0.28, delay });
+  const itemMotion = (delay = 0) => enterMotion({ y: 8, duration: 0.22, delay });
 
   return (
-    <motion.main className="page-inset" {...pageMotion}>
-      <motion.div {...sectionMotion(0.04)}>
+    <main className="page-inset" {...pageMotion}>
+      <div {...sectionMotion(0.04)}>
         <h1 className="page-title">Projects</h1>
         <p className="page-intro">
           A collection of projects I've built throughout my journey as a developer and hobbyist.
         </p>
-      </motion.div>
+      </div>
 
       {/* Projects Grid */}
       <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
         {RESUME.projects.map((project, index) => (
-          <motion.div key={project.slug} {...itemMotion(0.1 + index * 0.04)}>
+          <div key={project.slug} {...itemMotion(0.1 + index * 0.04)}>
             <ProjectCard project={project} />
-          </motion.div>
+          </div>
         ))}
       </div>
 
       {/* Empty state */}
       {RESUME.projects.length === 0 && (
-        <motion.div className="py-16 text-center" {...sectionMotion(0.12)}>
+        <div className="py-16 text-center" {...sectionMotion(0.12)}>
           <h3 className="font-medium text-xl">No projects found</h3>
           <p className="mt-2 text-muted-foreground">Try selecting a different technology filter</p>
-        </motion.div>
+        </div>
       )}
 
       {/* Other projects section */}
-      <motion.div className="mt-16" {...sectionMotion(0.22)}>
+      <div className="mt-16" {...sectionMotion(0.22)}>
         <h2 className="section-title mb-4">More Projects</h2>
         <p className="mb-6 opacity-80">
           Additional smaller projects and experiments can be found on my{" "}
@@ -81,7 +78,7 @@ function ProjectsPage() {
           </a>
           .
         </p>
-      </motion.div>
-    </motion.main>
+      </div>
+    </main>
   );
 }

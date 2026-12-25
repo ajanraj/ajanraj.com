@@ -22,10 +22,13 @@ type Project = {
 
 export default function ProjectCard({
   project,
+  imageLoading,
   className,
   style,
 }: {
   project: Project;
+  /** "lazy" where the cards start out below the screen. */
+  imageLoading?: "lazy";
   className?: string;
   style?: CSSProperties;
 }) {
@@ -66,6 +69,7 @@ export default function ProjectCard({
                 "h-full w-full",
                 project.cropImage ? "object-cover object-top" : "object-contain",
               )}
+              loading={imageLoading}
               src={project.imagePath}
               transition={imageTransition}
               variants={{

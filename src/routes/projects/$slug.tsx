@@ -1,7 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
-import { motion } from "framer-motion";
-import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { NotFound } from "@/components/not-found";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,8 +20,8 @@ export const Route = createFileRoute("/projects/$slug")({
     if (!loaderData) {
       return { meta: [{ title: "Project Not Found | Ajan Raj" }] };
     }
-    // Link previews ignore a picture without its full address.
-    const image = loaderData.imagePath && new URL(loaderData.imagePath, SITE_URL).href;
+    // Link previews ignore a picture without its full address, and some can't read WebP.
+    const image = loaderData.socialImagePath && new URL(loaderData.socialImagePath, SITE_URL).href;
     return {
       meta: [
         { title: `${loaderData.name} | Ajan Raj` },
@@ -47,13 +45,12 @@ export const Route = createFileRoute("/projects/$slug")({
 
 function ProjectPage() {
   const project = Route.useLoaderData();
-  const reduceMotion = useReducedMotion();
-  const pageMotion = enterMotion({ reduceMotion, y: 12, duration: 0.32 });
-  const sectionMotion = (delay = 0) => enterMotion({ reduceMotion, y: 10, duration: 0.28, delay });
+  const pageMotion = enterMotion({ y: 12, duration: 0.32 });
+  const sectionMotion = (delay = 0) => enterMotion({ y: 10, duration: 0.28, delay });
 
   return (
-    <motion.main className="page-inset" {...pageMotion}>
-      <motion.div className="mb-8" {...sectionMotion(0.04)}>
+    <main className="page-inset" {...pageMotion}>
+      <div className="mb-8" {...sectionMotion(0.04)}>
         <h1 className="page-title">{project.name}</h1>
         <p className="page-intro">{project.description}</p>
         <time className="mt-3 block font-mono text-sm text-muted-foreground">{project.year}</time>
@@ -84,13 +81,13 @@ function ProjectPage() {
             </Button>
           )}
         </div>
-      </motion.div>
+      </div>
 
       {project.imagePath && (
-        <motion.div className="mt-8 overflow-hidden rounded-xl border" {...sectionMotion(0.12)}>
+        <div className="mt-8 overflow-hidden rounded-xl border" {...sectionMotion(0.12)}>
           <img alt={`${project.name} screenshot`} className="w-full" src={project.imagePath} />
-        </motion.div>
+        </div>
       )}
-    </motion.main>
+    </main>
   );
 }

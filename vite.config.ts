@@ -75,6 +75,10 @@ const config = defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  build: {
+    // Small fonts would otherwise go into the stylesheet, which every page has to wait for.
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+  },
   plugins: lazyPlugins(() => [
     devtools(),
     nitro(),

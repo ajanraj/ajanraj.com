@@ -15,8 +15,9 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
         route.fulfill({ json: { photos: [], trips: [], unorganized: [], warnings: [] } }),
       );
       await page.goto(path);
-      // The glass effect only turns on after hydration.
-      await expect(page.locator(".glass-surface--svg")).toBeVisible();
+      // The glass effect only turns on after hydration. These tests run first, so the dev server is
+      // still compiling the page's scripts, which takes longer than the page itself.
+      await expect(page.locator(".glass-surface--svg")).toBeVisible({ timeout: 20_000 });
       await expect(page.locator("main").first()).toHaveCSS("opacity", "1");
       expect(mismatches).toEqual([]);
     });
