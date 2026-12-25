@@ -1,11 +1,11 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { NextLink } from "@/components/next-link";
 import { NotFound } from "@/components/not-found";
 import { Badge } from "@/components/ui/badge";
 import { PostBody } from "@/components/post-body";
 import { PostContents } from "@/components/post-contents";
 import { getPost } from "@/data/posts";
-import { SITE_URL } from "@/lib/feeds";
+import { pageHead } from "@/lib/page-head";
 import { enterMotion } from "@/components/motion/enter";
 
 function formatDate(dateString: string) {
@@ -30,29 +30,21 @@ export const Route = createFileRoute("/writing/$slug")({
     if (!loaderData) {
       return { meta: [{ title: "Post Not Found | Ajan Raj" }] };
     }
-    const description = loaderData.summary || loaderData.excerpt || "";
-    // Link previews ignore a picture without its full address.
-    const image = loaderData.coverImage && new URL(loaderData.coverImage, SITE_URL).href;
+    const { meta, links } = pageHead({
+      title: loaderData.title,
+      description: loaderData.summary,
+      path: `/writing/${loaderData.slug}`,
+      image: loaderData.coverImage,
+      type: "article",
+    });
     return {
       meta: [
-        { title: `${loaderData.title} | Ajan Raj` },
-        { name: "description", content: description },
+        ...meta,
         { name: "author", content: loaderData.author || "Ajan Raj" },
-        { property: "og:title", content: loaderData.title },
-        { property: "og:description", content: description },
-        { property: "og:type", content: "article" },
-        { property: "og:url", content: `https://ajanraj.com/writing/${loaderData.slug}` },
-        ...(image ? [{ property: "og:image", content: image }] : []),
         { property: "article:published_time", content: loaderData.publishedAt },
-        ...(loaderData.tags
-          ? loaderData.tags.map((tag: string) => ({ property: "article:tag", content: tag }))
-          : []),
-        { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: loaderData.title },
-        { name: "twitter:description", content: description },
-        ...(image ? [{ name: "twitter:image", content: image }] : []),
+        ...(loaderData.tags ?? []).map((tag) => ({ property: "article:tag", content: tag })),
       ],
-      links: [{ rel: "canonical", href: `https://ajanraj.com/writing/${loaderData.slug}` }],
+      links,
     };
   },
   component: WritingPost,
@@ -109,25 +101,13 @@ function WritingPost() {
           </div>
         </article>
         {metadata.next && (
-          <Link
-            className="group mt-14 flex items-end justify-between gap-5 border-t border-border/40 pt-6 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-            params={{ slug: metadata.next.slug }}
+          <NextLink
+            label="Read next"
+            title={metadata.next.title}
+            summary={metadata.next.summary}
             to="/writing/$slug"
-          >
-            <span>
-              <span className="text-sm text-muted-foreground">Read next</span>
-              <span className="page-heading mt-1 block text-balance text-[1.625rem] leading-tight group-hover:text-primary group-focus-visible:text-primary motion-safe:transition-colors">
-                {metadata.next.title}
-              </span>
-              <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">
-                {metadata.next.summary}
-              </span>
-            </span>
-            <ArrowRight
-              aria-hidden="true"
-              className="mb-1 size-4 shrink-0 text-muted-foreground group-hover:text-primary motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
-            />
-          </Link>
+            params={{ slug: metadata.next.slug }}
+          />
         )}
       </div>
     </main>

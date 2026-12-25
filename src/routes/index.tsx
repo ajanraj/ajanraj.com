@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageHead } from "@/lib/page-head";
 import { createServerFn } from "@tanstack/react-start";
 import { endOfWeek, startOfDay, subDays } from "date-fns";
 import { ChevronRight } from "lucide-react";
@@ -68,27 +69,12 @@ const getContributions = createServerFn().handler(async () => {
 export const Route = createFileRoute("/")({
   loader: () => getContributions(),
   staleTime: 1000 * 60 * 5,
-  head: () => ({
-    meta: [
-      { title: "Ajan Raj" },
-      {
-        name: "description",
-        content: "Building things that matter, one project at a time.",
-      },
-      { property: "og:title", content: "Ajan Raj" },
-      {
-        property: "og:description",
-        content: "Building things that matter, one project at a time.",
-      },
-      { property: "og:url", content: "https://ajanraj.com" },
-      { name: "twitter:title", content: "Ajan Raj" },
-      {
-        name: "twitter:description",
-        content: "Building things that matter, one project at a time.",
-      },
-    ],
-    links: [{ rel: "canonical", href: "https://ajanraj.com" }],
-  }),
+  head: () =>
+    pageHead({
+      title: "Ajan Raj",
+      description: "Building things that matter, one project at a time.",
+      path: "/",
+    }),
   component: HomePage,
 });
 

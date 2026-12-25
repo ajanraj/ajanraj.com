@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageHead } from "@/lib/page-head";
 import { ArrowRight } from "lucide-react";
 import { enterMotion } from "@/components/motion/enter";
 import { getPosts } from "@/data/posts";
@@ -15,29 +16,12 @@ function formatDate(dateString: string) {
 
 export const Route = createFileRoute("/writing/")({
   loader: () => getPosts(),
-  head: () => ({
-    meta: [
-      { title: "Writing | Ajan Raj" },
-      {
-        name: "description",
-        content: "Notes and thoughts on software engineering, technology, and more.",
-      },
-      { property: "og:title", content: "Writing | Ajan Raj" },
-      {
-        property: "og:description",
-        content: "Notes and thoughts on software engineering, technology, and more.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://ajanraj.com/writing" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "Writing | Ajan Raj" },
-      {
-        name: "twitter:description",
-        content: "Notes and thoughts on software engineering, technology, and more.",
-      },
-    ],
-    links: [{ rel: "canonical", href: "https://ajanraj.com/writing" }],
-  }),
+  head: () =>
+    pageHead({
+      title: "Writing",
+      description: "Notes and thoughts on software engineering, technology, and more.",
+      path: "/writing",
+    }),
   component: WritingPage,
 });
 

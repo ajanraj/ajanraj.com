@@ -47,6 +47,8 @@ bun run test      # Run vitest tests (vp test)
 - `src/data/` - Data fetching and static data
 - `src/integrations/` - External service integrations
 - `content/writing/` - Markdown blog posts
+- `content/projects/` - Markdown stories of the project pages, named after the slug in `src/data/resume.tsx`
+- `public/cards/` - Link preview pictures. After adding a page or changing its title, run `bun run cards <path>` while the dev server runs
 - `public/` - Static assets
 
 ### Content Format
@@ -74,6 +76,7 @@ Content in Markdown format...
 
 ### Component Conventions
 
+- Every public page sets its title, description and link preview with `pageHead` from `src/lib/page-head.ts`
 - UI primitives in `src/components/ui/` (Radix-based with CVA)
 - Use `cn()` utility for className merging (clsx + tailwind-merge)
 - Framer Motion for animations
