@@ -292,7 +292,7 @@
 /* Entrances from enterMotion(). Nothing stays applied afterwards, so no stacking context is left. */
 @media (prefers-reduced-motion: no-preference) {
   [data-enter] {
-    animation: page-enter 280ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+    animation: page-enter cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
   }
 }
 @keyframes page-enter {
