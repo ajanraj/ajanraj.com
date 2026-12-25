@@ -1,10 +1,13 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { NotFound } from "@/components/not-found";
 import { Badge } from "@/components/ui/badge";
 import { PostBody } from "@/components/post-body";
+import { PostContents } from "@/components/post-contents";
 import { getPost } from "@/data/posts";
+import { SITE_URL } from "@/lib/feeds";
 import { enterMotion } from "@/components/motion/enter";
 
 function formatDate(dateString: string) {
@@ -30,6 +33,8 @@ export const Route = createFileRoute("/writing/$slug")({
       return { meta: [{ title: "Post Not Found | Ajan Raj" }] };
     }
     const description = loaderData.summary || loaderData.excerpt || "";
+    // Link previews ignore a picture without its full address.
+    const image = loaderData.coverImage && new URL(loaderData.coverImage, SITE_URL).href;
     return {
       meta: [
         { title: `${loaderData.title} | Ajan Raj` },
@@ -39,9 +44,7 @@ export const Route = createFileRoute("/writing/$slug")({
         { property: "og:description", content: description },
         { property: "og:type", content: "article" },
         { property: "og:url", content: `https://ajanraj.com/writing/${loaderData.slug}` },
-        ...(loaderData.coverImage
-          ? [{ property: "og:image", content: loaderData.coverImage }]
-          : []),
+        ...(image ? [{ property: "og:image", content: image }] : []),
         { property: "article:published_time", content: loaderData.publishedAt },
         ...(loaderData.tags
           ? loaderData.tags.map((tag: string) => ({ property: "article:tag", content: tag }))
@@ -49,9 +52,7 @@ export const Route = createFileRoute("/writing/$slug")({
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: loaderData.title },
         { name: "twitter:description", content: description },
-        ...(loaderData.coverImage
-          ? [{ name: "twitter:image", content: loaderData.coverImage }]
-          : []),
+        ...(image ? [{ name: "twitter:image", content: image }] : []),
       ],
       links: [{ rel: "canonical", href: `https://ajanraj.com/writing/${loaderData.slug}` }],
     };
@@ -69,7 +70,8 @@ function WritingPost() {
   const itemMotion = (delay = 0) => enterMotion({ reduceMotion, y: 8, duration: 0.22, delay });
 
   return (
-    <motion.main className="page-inset" {...pageMotion}>
+    // The key gives the next post a fresh page, instead of this one with other text.
+    <motion.main key={metadata.slug} className="page-inset" {...pageMotion}>
       <div className="relative">
         <article>
           <motion.header className="mb-8" {...sectionMotion(0.04)}>
@@ -104,10 +106,32 @@ function WritingPost() {
               </motion.div>
             )}
           </motion.header>
-          <motion.div {...sectionMotion(0.12)}>
+          <motion.div className="relative" {...sectionMotion(0.12)}>
+            {metadata.headings.length > 2 && <PostContents headings={metadata.headings} />}
             <PostBody html={metadata.html} />
           </motion.div>
         </article>
+        {metadata.next && (
+          <Link
+            className="group mt-14 flex items-end justify-between gap-5 border-t border-border/40 pt-6 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            params={{ slug: metadata.next.slug }}
+            to="/writing/$slug"
+          >
+            <span>
+              <span className="text-sm text-muted-foreground">Read next</span>
+              <span className="page-heading mt-1 block text-balance text-[1.625rem] leading-tight group-hover:text-primary group-focus-visible:text-primary motion-safe:transition-colors">
+                {metadata.next.title}
+              </span>
+              <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">
+                {metadata.next.summary}
+              </span>
+            </span>
+            <ArrowRight
+              aria-hidden="true"
+              className="mb-1 size-4 shrink-0 text-muted-foreground group-hover:text-primary motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
+            />
+          </Link>
+        )}
       </div>
     </motion.main>
   );

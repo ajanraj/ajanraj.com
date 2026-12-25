@@ -86,6 +86,57 @@ test("a post arrives as finished text, and its code can be copied", async ({ pag
   await expect(page.getByRole("button", { name: "Copied" })).toHaveCount(0);
 });
 
+test("a long post lists its sections, marks the one being read, and leads to the next post", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // It has sections shorter than the window, which are the easy ones to mark wrongly.
+  await page.goto("/writing/rise-of-agents");
+  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+
+  const contents = page.getByRole("navigation", { name: "On this page" });
+  for (const link of await contents.getByRole("link").all()) {
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "location");
+    await expect(link).toBeInViewport();
+  }
+  await expectPageToFit(page);
+
+  // Without room beside the text, the list is folded away above it.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/writing/reducing-codex-token-usage-with-subagents");
+  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  await expect(contents).toHaveCount(0);
+  await page.locator("summary", { hasText: "On this page" }).click();
+  await contents.getByRole("link", { name: "Use /goal, not Ultra" }).click();
+  await expect(page.getByRole("heading", { name: "Use /goal, not Ultra" })).toBeInViewport();
+
+  const next = page.getByRole("link", { name: /^Read next/ });
+  await next.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The Rise of Agents");
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  // The next post starts with its own list folded away.
+  await expect(page.locator("summary", { hasText: "On this page" })).toBeVisible();
+  await expect(contents).toHaveCount(0);
+
+  await next.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Personal Stack");
+  // Too short to need a list.
+  await expect(page.getByText("On this page")).toHaveCount(0);
+});
+
+test("the sitemap only lists pages that exist", async ({ request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  const paths = [...sitemap.matchAll(/<loc>https:\/\/ajanraj\.com([^<]+)<\/loc>/g)].map(
+    ([, path]) => path,
+  );
+  expect(paths).toContain("/writing/rise-of-agents");
+  for (const path of paths) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+});
+
 test("the tilted gear pictures stay within a phone screen", async ({ page }) => {
   await page.goto("/gear");
   // They are straight and unscaled until the page is interactive. This is the most enlarged one.

@@ -55,5 +55,8 @@ test("public site never reveals the hidden legal pages", async ({ request }) => 
   expect(robotsText).not.toContain("/p/");
 
   const sitemap = await request.get("/sitemap.xml");
-  expect(await sitemap.text()).not.toContain(LEGAL_SLUG);
+  expect(sitemap.status()).toBe(200);
+  const sitemapText = await sitemap.text();
+  expect(sitemapText).not.toContain(LEGAL_SLUG);
+  expect(sitemapText).not.toContain("/p/");
 });

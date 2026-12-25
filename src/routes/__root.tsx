@@ -56,6 +56,12 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         href: "/favicon.ico",
       },
       {
+        rel: "alternate",
+        type: "application/rss+xml",
+        title: "Ajan Raj",
+        href: "/rss.xml",
+      },
+      {
         rel: "stylesheet",
         href: appCss,
       },
