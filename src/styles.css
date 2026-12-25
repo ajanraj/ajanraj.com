@@ -176,6 +176,10 @@
   text-decoration: none;
 }
 
+.prose h2 {
+  scroll-margin-top: 1.5rem;
+}
+
 .prose :not(pre) > code {
   padding: 0.15em 0.4em;
   border: 1px solid color-mix(in srgb, var(--border) 35%, transparent);

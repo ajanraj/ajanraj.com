@@ -16,10 +16,10 @@ const allowedHtml = {
 const highlighter = createHighlightsPlugin({ theme: tokyoNight });
 
 /**
- * Turns a post into finished HTML. This runs when the site is built, so a mistake in a post stops the
+ * Turns a post into finished HTML, and lists its sections (`##` headings). This runs when the site is built, so a mistake in a post stops the
  * build and visitors download neither the Markdown nor the tools that read it.
  */
-export function renderMarkdown(markdown: string): string {
+export function renderMarkdown(markdown: string) {
   // The renderer leaves out any other HTML without saying so.
   const kept = toLines(renderToHtml(markdown, { allowedHtml }));
   const leftOut = toLines(renderToHtml(markdown)).find((line, index) => line !== kept[index]);
@@ -28,12 +28,15 @@ export function renderMarkdown(markdown: string): string {
   }
 
   const slugger = new GithubSlugger();
+  const headings: { id: string; text: string }[] = [];
   let diagrams = 0;
   const linkHeading = (html: string) =>
     html.replace(
       /^<(h\d)([^>]*)>(.*)<\/\1>$/s,
       (_, tag: string, attributes: string, inner: string) => {
-        const id = slugger.slug(toText(inner));
+        const text = toText(inner);
+        const id = slugger.slug(text);
+        if (tag === "h2") headings.push({ id, text });
         return `<${tag} id="${id}"${attributes}><a class="anchor" href="#${id}">${inner}</a></${tag}>`;
       },
     );
@@ -63,7 +66,7 @@ export function renderMarkdown(markdown: string): string {
   });
   const { html } = renderer.render(markdown, false);
   renderer.dispose();
-  return html;
+  return { html, headings };
 }
 
 /** The lines of an output, without the differences in how the same tag can be written. */

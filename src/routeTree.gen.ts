@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as GearRouteImport } from './routes/gear'
 import { Route as PhotosRouteImport } from './routes/photos'
+import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ApiPhotosRouteImport } from './routes/api/photos'
 import { Route as PhotosOtherRouteImport } from './routes/photos_.other'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
@@ -33,6 +35,16 @@ const GearRoute = GearRouteImport.update({
 const PhotosRoute = PhotosRouteImport.update({
   id: '/photos',
   path: '/photos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RssDotxmlRoute = RssDotxmlRouteImport.update({
+  id: '/rss.xml',
+  path: '/rss.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPhotosRoute = ApiPhotosRouteImport.update({
@@ -75,6 +87,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/gear': typeof GearRoute
   '/photos': typeof PhotosRoute
+  '/rss.xml': typeof RssDotxmlRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/photos': typeof ApiPhotosRoute
   '/photos/other': typeof PhotosOtherRoute
   '/projects/$slug': typeof ProjectsSlugRoute
@@ -87,6 +101,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/gear': typeof GearRoute
   '/photos': typeof PhotosRoute
+  '/rss.xml': typeof RssDotxmlRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/photos': typeof ApiPhotosRoute
   '/photos/other': typeof PhotosOtherRoute
   '/projects/$slug': typeof ProjectsSlugRoute
@@ -100,6 +116,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/gear': typeof GearRoute
   '/photos': typeof PhotosRoute
+  '/rss.xml': typeof RssDotxmlRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/photos': typeof ApiPhotosRoute
   '/photos_/other': typeof PhotosOtherRoute
   '/projects/$slug': typeof ProjectsSlugRoute
@@ -114,6 +132,8 @@ export interface FileRouteTypes {
     | '/'
     | '/gear'
     | '/photos'
+    | '/rss.xml'
+    | '/sitemap.xml'
     | '/api/photos'
     | '/photos/other'
     | '/projects/$slug'
@@ -126,6 +146,8 @@ export interface FileRouteTypes {
     | '/'
     | '/gear'
     | '/photos'
+    | '/rss.xml'
+    | '/sitemap.xml'
     | '/api/photos'
     | '/photos/other'
     | '/projects/$slug'
@@ -138,6 +160,8 @@ export interface FileRouteTypes {
     | '/'
     | '/gear'
     | '/photos'
+    | '/rss.xml'
+    | '/sitemap.xml'
     | '/api/photos'
     | '/photos_/other'
     | '/projects/$slug'
@@ -151,6 +175,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   GearRoute: typeof GearRoute
   PhotosRoute: typeof PhotosRoute
+  RssDotxmlRoute: typeof RssDotxmlRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiPhotosRoute: typeof ApiPhotosRoute
   PhotosOtherRoute: typeof PhotosOtherRoute
   ProjectsSlugRoute: typeof ProjectsSlugRoute
@@ -181,6 +207,20 @@ declare module '@tanstack/react-router' {
       path: '/photos'
       fullPath: '/photos'
       preLoaderRoute: typeof PhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rss.xml': {
+      id: '/rss.xml'
+      path: '/rss.xml'
+      fullPath: '/rss.xml'
+      preLoaderRoute: typeof RssDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/photos': {
@@ -239,6 +279,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   GearRoute: GearRoute,
   PhotosRoute: PhotosRoute,
+  RssDotxmlRoute: RssDotxmlRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiPhotosRoute: ApiPhotosRoute,
   PhotosOtherRoute: PhotosOtherRoute,
   ProjectsSlugRoute: ProjectsSlugRoute,

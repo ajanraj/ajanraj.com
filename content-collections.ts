@@ -31,7 +31,7 @@ const posts = defineCollection({
   transform: ({ content, ...post }) => ({
     ...post,
     slug: post._meta.path,
-    html: renderPost(content, post._meta.filePath),
+    ...renderPost(content, post._meta.filePath),
   }),
 });
 

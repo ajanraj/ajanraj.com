@@ -3,16 +3,21 @@ import { renderMarkdown } from "./markdown";
 
 describe("renderMarkdown", () => {
   it("links headings by their text, and tells repeated ones apart", () => {
-    const html = renderMarkdown("## API & `SDK`\n\n## Notes\n\n## Notes");
+    const { html, headings } = renderMarkdown("## API & `SDK`\n\n### Part\n\n## Notes\n\n## Notes");
 
     expect(html).toContain('id="api--sdk"');
     expect(html).toContain('href="#api--sdk"');
     expect(html).toContain('id="notes"');
     expect(html).toContain('id="notes-1"');
+    expect(headings).toEqual([
+      { id: "api--sdk", text: "API & SDK" },
+      { id: "notes", text: "Notes" },
+      { id: "notes-1", text: "Notes" },
+    ]);
   });
 
   it("renders tables and Markdown inside expandable sections", () => {
-    const html = renderMarkdown(
+    const { html } = renderMarkdown(
       "| Name |\n| --- |\n| A |\n\n<details>\n<summary>More</summary>\n\n**Bold**\n\n</details>",
     );
 
@@ -21,7 +26,7 @@ describe("renderMarkdown", () => {
   });
 
   it("colours code and gives it a copy button", () => {
-    const html = renderMarkdown('```toml\nname = "x"\n```');
+    const { html } = renderMarkdown('```toml\nname = "x"\n```');
 
     expect(html).toMatch(/<span style="color:#[0-9a-f]+">"x"/);
     expect(html).toContain('data-code-action="copy"');
@@ -30,7 +35,7 @@ describe("renderMarkdown", () => {
   it("draws diagrams, each with ids of its own", () => {
     const diagram = (title: string) =>
       `\`\`\`mermaid\nflowchart TD\naccTitle: ${title}\nA --> B\n\`\`\``;
-    const html = renderMarkdown(`${diagram("One")}\n\n${diagram("Two")}`);
+    const { html } = renderMarkdown(`${diagram("One")}\n\n${diagram("Two")}`);
     const ids = [...html.matchAll(/<title id="([^"]+)"/g)].map(([, id]) => id);
 
     expect(ids).toHaveLength(2);
@@ -44,6 +49,6 @@ describe("renderMarkdown", () => {
   });
 
   it("accepts an allowed tag however it is written", () => {
-    expect(renderMarkdown(`<A href='/x?a=1&b=2'>Text</A>`)).toContain('href="/x?a=1&amp;b=2"');
+    expect(renderMarkdown(`<A href='/x?a=1&b=2'>Text</A>`).html).toContain('href="/x?a=1&amp;b=2"');
   });
 });

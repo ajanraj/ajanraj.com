@@ -79,6 +79,7 @@ Content in Markdown format...
 - `/writing/` - Blog posts
 - `/projects/` - Projects showcase
 - `/photos/` - Photo gallery (uses Cloudflare R2)
+- `/rss.xml`, `/sitemap.xml` - Built by `src/lib/feeds.ts`. New kinds of public pages go in the list in `src/routes/sitemap[.]xml.ts`
 
 ### Component Conventions
 

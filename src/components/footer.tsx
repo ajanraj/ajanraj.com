@@ -20,6 +20,15 @@ export default function Footer() {
         <Link className="text-muted-foreground transition-colors hover:text-foreground" to="/gear">
           Gear
         </Link>
+        <span aria-hidden="true" className="text-muted-foreground">
+          ·
+        </span>
+        <a
+          className="text-muted-foreground transition-colors hover:text-foreground"
+          href="/rss.xml"
+        >
+          RSS
+        </a>
       </div>
       <div className="flex flex-wrap items-center">
         <Button asChild className="size-10 sm:hidden" size="icon" variant="ghost">
