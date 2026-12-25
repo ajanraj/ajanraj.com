@@ -20,11 +20,11 @@ const highlighter = createHighlightsPlugin({ theme: tokyoNight });
  * build and visitors download neither the Markdown nor the tools that read it.
  */
 export function renderMarkdown(markdown: string): string {
-  const decode = (output: Uint8Array) => new TextDecoder().decode(output);
   // The renderer leaves out any other HTML without saying so.
-  const kept = decode(renderToHtml(markdown, { allowedHtml }));
-  if (kept !== decode(renderToHtml(markdown))) {
-    throw new Error("This post uses HTML that renderMarkdown does not allow.");
+  const kept = toLines(renderToHtml(markdown, { allowedHtml }));
+  const leftOut = toLines(renderToHtml(markdown)).find((line, index) => line !== kept[index]);
+  if (leftOut !== undefined) {
+    throw new Error(`This HTML is not in the allowed list of src/utils/markdown.ts: ${leftOut}`);
   }
 
   const slugger = new GithubSlugger();
@@ -65,6 +65,15 @@ export function renderMarkdown(markdown: string): string {
   renderer.dispose();
   return html;
 }
+
+/** The lines of an output, without the differences in how the same tag can be written. */
+const toLines = (output: Uint8Array) =>
+  new TextDecoder()
+    .decode(output)
+    .toLowerCase()
+    .replaceAll("'", '"')
+    .replaceAll("&amp;", "&")
+    .split("\n");
 
 const ENTITIES = new Map([
   ["&amp;", "&"],

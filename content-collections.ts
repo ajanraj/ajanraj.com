@@ -2,6 +2,15 @@ import { defineCollection, defineConfig } from "@content-collections/core";
 import { z } from "zod";
 import { renderMarkdown } from "./src/utils/markdown";
 
+function renderPost(content: string, file: string) {
+  try {
+    return renderMarkdown(content);
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    throw new Error(`Could not build content/writing/${file}. ${reason}`, { cause });
+  }
+}
+
 const posts = defineCollection({
   name: "posts",
   directory: "./content/writing",
@@ -22,7 +31,7 @@ const posts = defineCollection({
   transform: ({ content, ...post }) => ({
     ...post,
     slug: post._meta.path,
-    html: renderMarkdown(content),
+    html: renderPost(content, post._meta.filePath),
   }),
 });
 

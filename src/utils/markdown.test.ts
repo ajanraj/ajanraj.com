@@ -39,6 +39,11 @@ describe("renderMarkdown", () => {
 
   it("stops the build on a broken diagram or HTML it would otherwise leave out", () => {
     expect(() => renderMarkdown("```mermaid\nflowchart TD\nA[[[\n```")).toThrow();
-    expect(() => renderMarkdown("<section>Text</section>")).toThrow("does not allow");
+    expect(() => renderMarkdown("<section>Text</section>")).toThrow("<section>");
+    expect(() => renderMarkdown('<a href="/x" onclick="a()">Text</a>')).toThrow("onclick");
+  });
+
+  it("accepts an allowed tag however it is written", () => {
+    expect(renderMarkdown(`<A href='/x?a=1&b=2'>Text</A>`)).toContain('href="/x?a=1&amp;b=2"');
   });
 });
