@@ -304,7 +304,7 @@
 
 html {
   /* Leave focused links and fragment targets clear of the floating navigation. */
-  scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  scroll-padding-bottom: var(--nav-space);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -360,7 +360,7 @@ html {
 .foot-painting-bar {
   position: absolute;
   inset-inline: 0;
-  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  bottom: var(--nav-space);
   z-index: 30;
 }
 .foot-painting[data-shown] {
@@ -377,7 +377,7 @@ html {
   }
   .foot-painting-bar {
     position: fixed;
-    transform: translateY(4.5rem);
+    transform: translateY(calc(var(--nav-space) - 1rem - env(safe-area-inset-bottom)));
   }
 }
 @media (prefers-reduced-motion: reduce) {

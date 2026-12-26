@@ -58,6 +58,8 @@ Open `http://<tailscale-ip>:3001/` in the T3 browser.
 - `content/writing/` - Markdown blog posts
 - `content/projects/` - Markdown stories of the project pages, named after the slug in `src/data/resume.tsx`
 - `public/cards/` - Link preview pictures. After adding a page or changing its title, run `bun run cards <path>` while the dev server runs
+- `src/components/nav/` - The navigation bar and its three scenes. Every page load picks a scene (`bars.ts`) and the weather (`painting/scene-settings.ts`) at random. The bar and the paintings share their light and weather
+- `public/nav/` - Artwork of those scenes, one picture per light and weather
 - `public/` - Static assets
 
 ### Content Format

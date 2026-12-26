@@ -4,7 +4,7 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { PaintingRunner } from "./drawer";
 import type { Framing } from "./painter";
 import type { Place } from "./places";
-import { lightAt, useSceneSettings } from "./scene-settings";
+import { lightOf, useSceneSettings } from "./scene-settings";
 import { loadSubject } from "./subject";
 import type { WorkerInMessage, WorkerOutMessage } from "./worker";
 
@@ -19,7 +19,7 @@ const whenIdle = (callback: () => void) => {
 
 let ready: Promise<void> | null = null;
 /** The page comes first: painting any earlier would hold up its text on a slow phone. */
-const pageReady = () =>
+export const pageReady = () =>
   (ready ??= new Promise((resolve) => {
     const begin = () => whenIdle(resolve);
     if (document.readyState === "complete") return begin();
@@ -249,7 +249,7 @@ export function Painting({
     const element = box.current;
     if (!element) return;
     let cancelled = false;
-    const resolvedLight = light === "now" ? lightAt(new Date().getHours()) : light;
+    const resolvedLight = lightOf(light);
 
     pageReady()
       .then(() => {

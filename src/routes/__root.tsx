@@ -5,7 +5,7 @@ import { NotFound } from "@/components/not-found";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 
-import Nav from "@/components/nav";
+import Nav from "@/components/nav/nav";
 import Footer from "@/components/footer";
 import { Painting } from "@/components/painting/painting";
 import { PagePainting, useFullViewOpen, usePagePlace } from "@/components/painting/page-painting";
@@ -78,7 +78,8 @@ function RootComponent() {
   const { place, setPlace } = usePagePlace();
   const fullView = useFullViewOpen();
   return (
-    <html lang="en" className="dark">
+    // The bar is picked by a script, before this gets here.
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

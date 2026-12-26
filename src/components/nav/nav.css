@@ -1,0 +1,185 @@
+/* Every bar has its own height, which is known before the first paint. See bars.ts. */
+:root {
+  --nav-height: 60px;
+  /* From the top of the bar to the middle of the names. */
+  --nav-names: 30px;
+  --nav-gap: calc(14px + env(safe-area-inset-bottom));
+  /* What stands on top of the bar. */
+  --nav-growth: 0px;
+  /* The part of the window the navigation takes, from the bottom. */
+  --nav-space: calc(var(--nav-height) + var(--nav-gap) + var(--nav-growth) + 12px);
+}
+:root[data-bar="meadow"] {
+  --nav-height: 96px;
+  --nav-names: 24px;
+  --nav-growth: 44px;
+}
+:root[data-bar="sea"] {
+  --nav-height: 76px;
+  --nav-names: 34px;
+}
+:root[data-bar="train"] {
+  --nav-height: 92px;
+  --nav-names: 23px;
+}
+
+.nav-shade {
+  height: calc(var(--nav-space) + 1rem);
+  background: linear-gradient(to top, var(--background) 35%, transparent);
+}
+.nav {
+  bottom: var(--nav-gap);
+}
+.nav-bar {
+  position: relative;
+  width: min(620px, 100% - 20px);
+  height: var(--nav-height);
+  border-radius: 25px;
+  background: color-mix(in srgb, var(--card) 92%, var(--foreground));
+  box-shadow: 0 14px 34px rgb(10 20 44 / 0.55);
+  /* The names are light on dark scenes, and dark on bright ones. */
+  --name: #dce7f3;
+  --name-halo: #14264a;
+  --mark: #fff4d6;
+  --mark-name: #1b3156;
+}
+.nav-bar:is([data-light="day"], [data-light="golden"]) {
+  --name: #1d2440;
+  --name-halo: #fff3dc;
+  --mark: #1b3156;
+  --mark-name: #fff;
+}
+/* Dark names are hard to read on a rainy sea or hill. */
+:root:not([data-bar="meadow"]) .nav-bar[data-weather="rain"] {
+  --name: #fff;
+  --name-halo: #1a2438;
+  --mark: #fff4d6;
+  --mark-name: #1b3156;
+}
+
+.nav-scene,
+.nav-pane {
+  position: absolute;
+  inset: 0;
+}
+.nav-scene {
+  user-select: none;
+  /* The order of its parts is its own business. */
+  isolation: isolate;
+}
+.nav-pane {
+  border-radius: 25px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.nav-scene canvas {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.nav-backdrop,
+.nav-backdrop img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.nav-backdrop img {
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+.nav-backdrop img[data-loaded] {
+  opacity: 1;
+}
+
+.nav-names {
+  position: absolute;
+  inset: 0 16px;
+  font-family: var(--font-heading);
+  /* Five names have to fit on the narrowest phone, also with large text. */
+  font-size: min(1.3125rem, 4.75vw, 26px);
+  line-height: 1;
+}
+.nav-names ul {
+  display: grid;
+  height: 100%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.nav-names a {
+  display: block;
+  height: 100%;
+  padding-top: calc(var(--nav-names) - 0.5em);
+  position: relative;
+  border-radius: 14px;
+  text-align: center;
+  color: var(--name);
+  text-shadow:
+    0 0 3px var(--name-halo),
+    0 0 9px var(--name-halo);
+  transition: color 180ms;
+}
+.nav-names a:focus-visible {
+  outline: 3px solid var(--mark);
+  outline-offset: -4px;
+}
+.nav-names a[aria-current="page"] {
+  color: var(--mark-name);
+  text-shadow: none;
+  /* The heading font has no bold. */
+  -webkit-text-stroke: 0.55px currentColor;
+}
+.nav-names span {
+  display: inline-block;
+}
+/* Behind the selected name. It slides along when that changes. */
+.nav-mark {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 20%;
+  transform: translateX(calc(var(--active) * 100%));
+}
+.nav-mark::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--nav-names) - 0.64em);
+  left: 50%;
+  width: min(4.2em, 100% - 3px);
+  height: 1.28em;
+  translate: -50% 0;
+  border-radius: 1em;
+  background: var(--mark);
+  box-shadow: 0 2px 9px rgb(10 20 44 / 0.4);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-mark {
+    transition: transform 380ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .nav-names span {
+    transition: transform 250ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @media (hover: hover) {
+    .nav-names a:not([aria-current="page"]):hover span {
+      transform: translateY(-1.5px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-backdrop img {
+    /* Not none, as the pictures below are removed when it ends. */
+    transition-duration: 1ms;
+  }
+}
+@media (max-width: 539px) {
+  .nav-names {
+    inset-inline: 6px;
+  }
+}
+/* The lighthouse of the sea stands next to the names. Here, as its own stylesheet comes too late. */
+@media (min-width: 540px) {
+  :root[data-bar="sea"] .nav-names {
+    inset-inline: 14px 82px;
+  }
+}

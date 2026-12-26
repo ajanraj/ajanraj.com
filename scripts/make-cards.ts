@@ -31,9 +31,11 @@ async function pagesWithCard() {
 
 async function makeCard(browser: Browser, path: string) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-  // The same evening light on every card, whatever time it is made.
+  // The same evening light on every card, whatever time it is made, under a clear sky.
   await page.addInitScript(() => {
-    localStorage.setItem("painting", JSON.stringify({ light: "golden", weather: "clear" }));
+    localStorage.setItem("painting", JSON.stringify({ light: "golden" }));
+    // The weather is random, and clear comes first.
+    Math.random = () => 0;
   });
   await page.goto(`${SITE}${path}?view=painting`);
   const title = await page.locator("h1").first().textContent();

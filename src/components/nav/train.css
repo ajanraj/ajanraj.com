@@ -1,0 +1,198 @@
+.train {
+  --stone: #5d625f;
+  --stone-edge: rgb(255 255 255 / 0.3);
+  --pines: #3d5b4c;
+  --engine: #1f6b50;
+  --window: #ffeec6;
+  --snow: #f4f8ff;
+}
+[data-light="golden"] .train {
+  --stone: #4b3a34;
+  --stone-edge: rgb(255 217 160 / 0.35);
+  --pines: #5b4a35;
+  --snow: #ffeee6;
+}
+[data-light="night"] .train {
+  --stone: #101d3a;
+  --stone-edge: rgb(143 176 226 / 0.22);
+  --pines: #142a4b;
+  --engine: #3f8a70;
+  --window: #ffc65c;
+  --snow: #c3d2f2;
+}
+
+/* Wider than the bar, as they slide by. */
+.train-hills {
+  inset: 0 -30px;
+  width: auto;
+}
+.train-hills img {
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.train-trees {
+  position: absolute;
+  left: -40px;
+  bottom: 0;
+  width: calc(100% + 80px);
+  height: 60px;
+  fill: var(--pines);
+  transition: opacity 600ms;
+}
+[data-weather="mist"] .train-trees {
+  opacity: 0.45;
+}
+.train-viaduct {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 31px;
+  .stone {
+    fill: var(--stone);
+  }
+  .edge {
+    fill: none;
+    stroke: var(--stone-edge);
+  }
+}
+.train .train-snow {
+  fill: var(--snow);
+  opacity: 0;
+  transition: opacity 1s;
+}
+[data-weather="snow"] .train .train-snow {
+  opacity: 1;
+}
+
+.train-lamp {
+  position: absolute;
+  bottom: 29px;
+  height: 15px;
+}
+.train-lamp::before,
+.train-lamp::after {
+  content: "";
+  position: absolute;
+}
+.train-lamp::before {
+  left: -0.6px;
+  bottom: 0;
+  width: 1.2px;
+  height: 12px;
+  background: #1a1c28;
+}
+.train-lamp::after {
+  left: -2px;
+  top: -1px;
+  width: 4px;
+  height: 5px;
+  border-radius: 1.5px 1.5px 1px 1px;
+  background: #8d8466;
+  transition:
+    background 400ms,
+    box-shadow 400ms;
+}
+.train-lamp[data-lit]::after {
+  background: #ffe3a1;
+  box-shadow:
+    0 0 5px 2px rgb(255 203 107 / 0.8),
+    0 0 16px 7px rgb(255 184 74 / 0.4);
+}
+
+.train-engine {
+  position: absolute;
+  left: 0;
+  bottom: 28.5px;
+  width: 146px;
+  height: 29px;
+  overflow: visible;
+  fill: var(--engine);
+  .maroon {
+    fill: #9a2f3d;
+  }
+  .cream {
+    fill: #f0e2c1;
+  }
+  .black {
+    fill: #16223f;
+  }
+  .coal {
+    fill: #0a1020;
+  }
+  .brass {
+    fill: #e0a94f;
+  }
+  .buffer {
+    fill: #c23a3a;
+  }
+  .window {
+    fill: var(--window);
+  }
+  .passenger {
+    fill: #6b3f2c;
+    opacity: 0.8;
+  }
+  .head-lamp {
+    fill: #fff4cf;
+  }
+  .frame,
+  .roof,
+  .band,
+  .rod {
+    fill: none;
+  }
+  .frame {
+    stroke: #0a1226;
+    stroke-width: 1.1;
+  }
+  .roof {
+    stroke: #1a2440;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .band {
+    stroke: #e9c06c;
+    stroke-width: 0.6;
+  }
+  .rod {
+    stroke: #eef2f8;
+    stroke-linecap: round;
+  }
+  .tyre {
+    fill: #0c1428;
+    stroke: #b6c3d8;
+    stroke-width: 0.55;
+  }
+  .spoke {
+    stroke: #b6c3d8;
+    stroke-width: 0.5;
+  }
+  .ray {
+    fill: url("#nav-train-ray");
+    opacity: 0;
+    transition: opacity 400ms;
+  }
+  .tail-lamp {
+    fill: #5c1b20;
+    transition: fill 200ms;
+  }
+  &[data-reversing] .tail-lamp {
+    fill: #ff5347;
+  }
+}
+:is([data-light="night"], [data-weather="mist"]) .train-engine .ray {
+  opacity: 1;
+}
+:is([data-light="night"], [data-weather="mist"]) .train-engine[data-reversing] .ray {
+  opacity: 0.25;
+}
+/* Narrow bars leave out the last coach. */
+@media (max-width: 539px) {
+  .train-engine {
+    width: 130px;
+    height: 25.8px;
+    .coach[data-x="0"] {
+      display: none;
+    }
+  }
+}
