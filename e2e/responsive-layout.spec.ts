@@ -77,7 +77,7 @@ test("a post arrives as finished text, and its code can be copied", async ({ pag
 
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(url);
-  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  await expect(page.locator(".nav-scene")).toBeVisible();
   await page.getByRole("button", { name: "Copy code" }).last().click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
@@ -93,7 +93,7 @@ test("a long post lists its sections, marks the one being read, and leads to the
   await page.emulateMedia({ reducedMotion: "reduce" });
   // It has sections shorter than the window, which are the easy ones to mark wrongly.
   await page.goto("/writing/rise-of-agents");
-  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  await expect(page.locator(".nav-scene")).toBeVisible();
 
   const contents = page.getByRole("navigation", { name: "On this page" });
   for (const link of await contents.getByRole("link").all()) {
@@ -106,7 +106,7 @@ test("a long post lists its sections, marks the one being read, and leads to the
   // Without room beside the text, the list is folded away above it.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/writing/reducing-codex-token-usage-with-subagents");
-  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  await expect(page.locator(".nav-scene")).toBeVisible();
   await expect(contents).toHaveCount(0);
   await page.locator("summary", { hasText: "On this page" }).click();
   await contents.getByRole("link", { name: "Use /goal, not Ultra" }).click();
@@ -128,7 +128,7 @@ test("a long post lists its sections, marks the one being read, and leads to the
 
 test("a project tells its story, and leads to a post and the next project", async ({ page }) => {
   await page.goto("/projects/os-chat");
-  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  await expect(page.locator(".nav-scene")).toBeVisible();
   await expect(page.locator("figure.diagram svg")).toBeVisible();
 
   // Goes away if the link loads the whole page again.

@@ -31,7 +31,7 @@ export default function Footer() {
         </a>
       </div>
       <div className="flex flex-wrap items-center">
-        <Button asChild className="size-10 sm:hidden" size="icon" variant="ghost">
+        <Button asChild className="size-10 sm:size-11" size="icon" variant="ghost">
           <a aria-label="Email" href="mailto:hey@ajanraj.com">
             <Mail aria-hidden="true" />
           </a>

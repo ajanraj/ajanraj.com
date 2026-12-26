@@ -1,0 +1,48 @@
+.sea-painting {
+  width: 620px;
+  right: auto;
+}
+.sea-boat {
+  position: absolute;
+  left: -13px;
+  top: -24px;
+  transform-origin: 13px 24px;
+  overflow: visible;
+}
+/* The lighthouse stands next to the names. */
+@media (min-width: 540px) {
+  :root[data-bar="sea"] .nav-names {
+    inset-inline: 14px 82px;
+  }
+}
+.sea {
+  .hull {
+    fill: #51302b;
+  }
+  .sail {
+    fill: #fffdf4;
+  }
+  .jib {
+    fill: #f1c9a0;
+  }
+  .lantern {
+    fill: none;
+  }
+}
+[data-light="day"] .sea .jib {
+  fill: #e8573f;
+}
+[data-light="night"] .sea {
+  .hull {
+    fill: #0c1731;
+  }
+  .sail {
+    fill: #e9eefb;
+  }
+  .jib {
+    fill: #b9c8e6;
+  }
+  .lantern {
+    fill: #ffd27a;
+  }
+}

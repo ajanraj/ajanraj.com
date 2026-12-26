@@ -78,7 +78,7 @@ test("the painting at the end of a page can be changed, opened full screen and c
   const open = page.getByRole("button", { name: "View full screen" });
   const view = page.getByRole("dialog", { name: /^Painting of/ });
   // The bar does nothing before hydration.
-  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  await expect(page.locator(".nav-scene")).toBeVisible();
   await bar.getByLabel("Place").selectOption("peak-district");
   await bar.getByLabel("Light").selectOption("night");
   await open.click();
@@ -108,7 +108,7 @@ test("full screen uncovers the painting on the page, and closing puts it back", 
   page,
 }) => {
   await page.goto("/writing");
-  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  await expect(page.locator(".nav-scene")).toBeVisible();
   const picture = page.locator(".foot-painting canvas");
   const view = page.getByRole("dialog");
   await page.evaluate(() =>
@@ -148,7 +148,7 @@ test("a shared full screen link closes to the page it belongs to", async ({ page
   const view = page.getByRole("dialog", { name: /^Painting of/ });
   await expect(view).toBeVisible();
   // The button does nothing before hydration.
-  await expect(page.locator(".glass-surface--svg")).toBeAttached();
+  await expect(page.locator(".nav-scene")).toBeAttached();
   await expect(view).toBeFocused();
   await view.getByRole("button", { name: "Leave full screen" }).click();
   await expect(view).toHaveCount(0);
@@ -158,17 +158,19 @@ test("a shared full screen link closes to the page it belongs to", async ({ page
 test.describe("on a narrow phone", () => {
   test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
 
+  // The meadow, which is the tallest.
   test("the longest bar fits above the navigation", async ({ page }) => {
+    await page.addInitScript(() => (Math.random = () => 0));
     await page.goto("/gear");
     const bar = page.getByRole("group", { name: "Change the painting" });
-    await expect(page.locator(".glass-surface--svg")).toBeVisible();
+    await expect(page.locator(".nav-scene")).toBeVisible();
     await bar.getByLabel("Place").selectOption("peak-district");
     await bar.getByLabel("Light").selectOption("golden");
     await page.evaluate(() =>
       window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
     );
     const box = await bar.boundingBox();
-    const nav = await page.locator(".glass-surface--svg").boundingBox();
+    const nav = await page.locator(".nav-bar").boundingBox();
     if (!box || !nav) throw new Error("The bar or the navigation is missing");
     // One line of 44px targets, inside its border.
     expect(box.height).toBeLessThanOrEqual(46);
@@ -182,7 +184,9 @@ for (const backend of ["cpu", "webgl2"] as const) {
   test(`rain only falls where the picture is already painted (${backend})`, async ({ page }) => {
     if (backend === "webgl2") await patchWorkerEnvironment(page, FORCE_WEBGL2_PREAMBLE);
     await page.addInitScript(() => {
-      localStorage.setItem("painting", JSON.stringify({ light: "day", weather: "rain" }));
+      localStorage.setItem("painting", JSON.stringify({ light: "day" }));
+      // The weather is random. This lands on rain.
+      Math.random = () => 0.5;
     });
     await page.goto("/gear?view=painting");
     const canvases = page.getByRole("dialog").locator("canvas");
@@ -395,7 +399,7 @@ test("pauses off screen and in a background tab without leaking workers across n
   });
 
   await page.goto("/writing");
-  await expect(page.locator(".glass-surface--svg")).toBeVisible();
+  await expect(page.locator(".nav-scene")).toBeVisible();
   const nav = page.locator("nav");
   for (const label of ["Projects", "Home", "Writing", "Projects", "Home"]) {
     await nav.getByRole("link", { name: label, exact: true }).click();
@@ -428,7 +432,7 @@ test("pauses off screen and in a background tab without leaking workers across n
   await page.evaluate(() =>
     window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
   );
-  const bottomCanvas = page.locator("canvas").nth(1);
+  const bottomCanvas = page.locator(".foot-painting canvas");
   await expect
     .poll(() => readCanvasCoverage(bottomCanvas), { timeout: 10_000 })
     .toBeGreaterThan(0.1);
