@@ -815,11 +815,15 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
       gardenCanvas.style.bottom = `${-below}px`;
       garden.translate(margin, 0);
       plant();
-      for (const item of hedgePlants) item.wait = Math.abs(item.x - next.at) * 0.0022;
-      for (const item of gardenPlants)
-        item.wait = 0.1 + Math.abs(item.x - margin - next.width / 2) * 0.0012;
-      // Only the first time does everything grow. After a resize it is just there.
-      if (!first) for (const item of [...hedgePlants, ...gardenPlants]) item.bloom = 0;
+      if (first) {
+        // Everything grows, starting from the selected name.
+        for (const item of hedgePlants) item.wait = Math.abs(item.x - next.at) * 0.0022;
+        for (const item of gardenPlants)
+          item.wait = 0.1 + Math.abs(item.x - margin - next.width / 2) * 0.0012;
+      } else {
+        // After a resize it is just there.
+        for (const item of [...hedgePlants, ...gardenPlants]) item.bloom = 0;
+      }
       for (const butterfly of butterflies) butterfly.x = next.at + butterfly.offset;
       aim(next.at);
       arrive();

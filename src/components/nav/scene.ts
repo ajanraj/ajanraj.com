@@ -61,6 +61,7 @@ export class SceneRunner {
   private readonly sizes: ResizeObserver;
   private props: SceneProps | null = null;
   private layout: Layout | null = null;
+  private density = 0;
   private frame = 0;
   private last = 0;
   private time = 0;
@@ -111,7 +112,10 @@ export class SceneRunner {
     const layout = this.measure(this.props);
     const { width, below, beside } = this.layout ?? {};
     const same = width === layout.width && below === layout.below && beside === layout.beside;
-    if (same || layout.width === 0) return;
+    // Zooming in, or another screen, can need sharper canvases of the same size.
+    const density = window.devicePixelRatio;
+    if ((same && density === this.density) || layout.width === 0) return;
+    this.density = density;
     this.layout = layout;
     this.engine.place(layout);
     this.draw();
