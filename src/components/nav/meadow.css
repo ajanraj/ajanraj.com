@@ -211,6 +211,10 @@
     animation-delay: -2.2s;
   }
 }
+/* Behind the full screen painting. */
+[data-full-view] .meadow * {
+  animation-play-state: paused !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .meadow-clouds,
   [data-weather="mist"] .meadow-fog {

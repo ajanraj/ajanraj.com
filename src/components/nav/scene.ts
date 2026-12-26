@@ -26,7 +26,7 @@ export interface Layout {
   at: number;
   /** Narrow windows get a simpler scene. */
   narrow: boolean;
-  /** The space between the bar and the bottom and sides of the window. */
+  /** The space between the bar and the bottom and sides of the window, as far as scenes use it. */
   below: number;
   beside: number;
 }
@@ -51,6 +51,7 @@ const RESTING_FRAME = 1 / 32;
 const LONGEST_FRAME = 0.05;
 /** Matches the breakpoint in the stylesheets. */
 const NARROW = "(max-width: 539px)";
+const MOST_BESIDE = 46;
 
 /** Runs one scene: the only clock, and the only place that measures the bar. */
 export class SceneRunner {
@@ -81,16 +82,15 @@ export class SceneRunner {
     const before = this.props;
     this.props = props;
     this.conditions.light = props.light;
-    if (!before) {
-      this.turnWeather(Infinity);
-      this.resize();
-    } else if (before.active !== props.active) {
+    if (!before) this.resize();
+    else if (this.layout && before.active !== props.active) {
       this.layout = this.measure(props);
       this.engine.travel(this.layout);
       this.travelling = true;
     }
-    if (this.conditions.still) this.draw();
-    else if (props.paused) this.rest();
+    if (this.conditions.still) {
+      if (before) this.draw();
+    } else if (props.paused) this.rest();
     else if (!this.frame) this.wake();
   }
 
@@ -109,7 +109,8 @@ export class SceneRunner {
   private readonly resize = () => {
     if (!this.props) return;
     const layout = this.measure(this.props);
-    const same = this.layout?.width === layout.width && this.layout.below === layout.below;
+    const { width, below, beside } = this.layout ?? {};
+    const same = width === layout.width && below === layout.below && beside === layout.beside;
     if (same || layout.width === 0) return;
     this.layout = layout;
     this.engine.place(layout);
@@ -128,7 +129,7 @@ export class SceneRunner {
       at: names[active] ?? box.width / 2,
       narrow: window.matchMedia(NARROW).matches,
       below: Math.max(0, window.innerHeight - box.bottom),
-      beside: Math.max(0, box.left),
+      beside: Math.min(MOST_BESIDE, Math.max(0, box.left)),
     };
   }
 
@@ -147,6 +148,8 @@ export class SceneRunner {
     const passed = (now - this.last) / 1000;
     // A little less, or a 60 Hz screen would skip two frames out of three.
     if (!this.travelling && passed < RESTING_FRAME - 0.004) return;
+    // A hidden bar has no size yet.
+    if (!this.layout) return;
     this.last = now;
     // After a pause, go on from there instead of catching up.
     const seconds = Math.min(passed, LONGEST_FRAME);

@@ -806,7 +806,7 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
     place(next) {
       const first = !layout;
       layout = next;
-      margin = Math.min(46, next.beside);
+      margin = next.beside;
       below = next.below;
       hedge = fit(hedgeCanvas, next.width, FLOOR);
       life = fit(lifeCanvas, next.width, HEIGHT);

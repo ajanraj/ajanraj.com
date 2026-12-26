@@ -9,10 +9,14 @@ export function useScene(create: CreateEngine, { active, light, weather, paused 
   const still = useReducedMotion();
   useEffect(() => {
     if (!root.current) return;
-    const created = new SceneRunner(root.current, create, still);
-    runner.current = created;
+    try {
+      runner.current = new SceneRunner(root.current, create, still);
+    } catch {
+      // Without a canvas the names still have their picture behind them.
+      return;
+    }
     return () => {
-      created.dispose();
+      runner.current?.dispose();
       runner.current = null;
     };
   }, [create, still]);

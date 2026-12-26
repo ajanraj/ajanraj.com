@@ -177,3 +177,9 @@
     inset-inline: 6px;
   }
 }
+/* The lighthouse of the sea stands next to the names. Here, as its own stylesheet comes too late. */
+@media (min-width: 540px) {
+  :root[data-bar="sea"] .nav-names {
+    inset-inline: 14px 82px;
+  }
+}
