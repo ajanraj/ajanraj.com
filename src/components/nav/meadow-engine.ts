@@ -124,6 +124,8 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
   /** How far the garden reaches past the sides and the bottom of the bar. */
   let margin = 0;
   let below = 0;
+  /** The outline of the bar, with the same corners as in the stylesheet. */
+  let pane: Path2D;
   /** How far along the countryside is. */
   let along = 0;
   let alongGoal = 0;
@@ -366,6 +368,14 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
       const reached = pointer !== null && pointer.y > HEIGHT - 46;
       drawPlant(garden, item, x, FLOOR + below + 1, grow(item, 0, x, reached, seconds));
     }
+    garden.restore();
+  }
+
+  /** Rain and snow in front of the sheep. The garden reaches past the bar, but the weather stays inside. */
+  function drawWeather(seconds: number) {
+    garden.save();
+    garden.clip(pane);
+    fallingInFront(garden, [0, ABOVE, layout.width, HEIGHT], seconds, clock, 0.32);
     garden.restore();
   }
 
@@ -800,16 +810,10 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
     drawLife(seconds);
     drawHedge(seconds);
     garden.clearRect(-margin, 0, layout.width + margin * 2, FLOOR + below);
+    drawWeather(seconds);
     drawDrops(seconds);
     drawDrift();
     drawGarden(seconds);
-    fallingInFront(
-      garden,
-      [-margin, 34, layout.width + margin * 2, FLOOR - 20],
-      seconds,
-      time,
-      0.32,
-    );
     drawPetals(seconds);
     if (conditions.light === "night") drawFireflies();
     else drawButterflies(seconds);
@@ -830,6 +834,9 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
       gardenCanvas.style.left = `${-margin}px`;
       gardenCanvas.style.bottom = `${-below}px`;
       garden.translate(margin, 0);
+      pane = new Path2D(
+        `M25 ${ABOVE}h${next.width - 50}a25 25 0 0 1 25 25v${HEIGHT - 50}a25 25 0 0 1-25 25H25a25 25 0 0 1-25-25v${50 - HEIGHT}a25 25 0 0 1 25-25z`,
+      );
       plant();
       if (first) {
         // Everything grows, starting from the selected name.
