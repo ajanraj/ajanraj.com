@@ -1,4 +1,4 @@
-import { glow, seeded, TAU, type Brush } from "./canvas";
+import { cloud, seeded, TAU, type Brush } from "./canvas";
 import type { Conditions } from "./scene";
 
 /** 1 under a clear sky, 0 in any other weather. */
@@ -10,12 +10,14 @@ export const cover = ({ mist, rain, snow }: Conditions) => mist * 0.5 + rain * 0
 /** Rain and snow over a part of a canvas. */
 export function makeFalling(seed: number, conditions: Conditions) {
   const random = seeded(seed);
-  const drops = Array.from({ length: 170 }, () => ({
-    across: random(),
-    down: random(),
-    size: random(),
-    phase: random() * TAU,
-  }));
+  const makeDrops = () =>
+    Array.from({ length: 170 }, () => ({
+      across: random(),
+      down: random(),
+      size: random(),
+      phase: random() * TAU,
+    }));
+  let drops: ReturnType<typeof makeDrops> | undefined;
   const wrap = (value: number, width: number) => ((value % width) + width) % width;
 
   return (
@@ -27,6 +29,8 @@ export function makeFalling(seed: number, conditions: Conditions) {
   ) => {
     const night = conditions.light === "night";
     const { rain, snow } = conditions;
+    if (rain <= 0.01 && snow <= 0.01) return;
+    drops ??= makeDrops();
     if (rain > 0.01) {
       brush.strokeStyle = night ? "#a9c4f5" : "#fff";
       brush.lineWidth = 0.9;
@@ -75,23 +79,18 @@ export function makeFalling(seed: number, conditions: Conditions) {
 /** Low fog that drifts along. */
 export function drawFog(
   brush: Brush,
-  dot: HTMLCanvasElement,
   width: number,
   y: number,
   time: number,
   alpha: number,
+  moving: boolean,
 ) {
   if (alpha < 0.01) return;
   const banks = 6;
   const span = width + 260;
   for (let i = 0; i < banks; i++) {
-    brush.save();
-    brush.translate(
-      (((i / banks) * span + time * (5 + (i % 3) * 2.5)) % span) - 130,
-      y + Math.sin(i * 2.3) * 9,
-    );
-    brush.scale(3, 0.5);
-    glow(brush, dot, 0, 0, 30 + (i % 3) * 8, alpha);
-    brush.restore();
+    const x = (((i / banks) * span + time * (5 + (i % 3) * 2.5)) % span) - 130;
+    const height = 30 + (i % 3) * 8;
+    cloud(brush, "soft", x, y + Math.sin(i * 2.3) * 9, height * 6, height, alpha, moving);
   }
 }

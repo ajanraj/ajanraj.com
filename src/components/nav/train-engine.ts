@@ -1,6 +1,7 @@
 import {
   between,
   clamp,
+  cloud,
   disc,
   drawBird,
   find,
@@ -8,7 +9,6 @@ import {
   glow,
   gradient,
   line,
-  makeGlows,
   seeded,
   stamp,
   TAU,
@@ -28,7 +28,7 @@ const CHIMNEY = 117;
 const HEADLAMP = 121;
 /** The middle of the train. Narrow bars leave out the last coach. */
 const MIDDLE = { wide: 63, narrow: 82 };
-const DRIVING_WHEEL = 3.7;
+export const DRIVING_WHEEL = 3.7;
 const COATS = ["#e0584a", "#f0c050", "#6fa8e8", "#8fc98a", "#e8e2f4"];
 const UMBRELLAS = ["#e0443b", "#ffd02e", "#4a8fe0", "#ef7fb0"];
 
@@ -58,9 +58,8 @@ export const createTrain: CreateEngine = (root, conditions) => {
     element,
     x: 0,
   }));
-  const glows = makeGlows();
   const falling = makeFalling(47, conditions);
-  const curtains = [
+  const makeCurtains = () => [
     {
       column: curtain([
         [0, "rgba(150,120,255,0)"],
@@ -86,6 +85,7 @@ export const createTrain: CreateEngine = (root, conditions) => {
     },
   ];
 
+  let curtains: ReturnType<typeof makeCurtains> | undefined;
   let far: Brush;
   let near: Brush;
   let layout: Layout;
@@ -195,6 +195,9 @@ export const createTrain: CreateEngine = (root, conditions) => {
     const along = x / layout.width - 0.5;
     hills.style.transform = `translateX(${(along * -22).toFixed(2)}px)`;
     trees.style.transform = `translateX(${(along * -62).toFixed(2)}px)`;
+    lamps.forEach(({ element }, i) => {
+      element.toggleAttribute("data-lit", Math.abs(goal - x) < 70 && layout.names[i] === layout.at);
+    });
   }
 
   /** Speeds up, slows down in time, and reverses when it has to go back. */
@@ -226,6 +229,7 @@ export const createTrain: CreateEngine = (root, conditions) => {
   function drawNorthernLights(time: number) {
     const clear = clearness(conditions);
     if (clear < 0.03) return;
+    curtains ??= makeCurtains();
     far.globalCompositeOperation = "screen";
     for (const { column, alpha, top, folds, speed: drift } of curtains) {
       for (let left = 0; left < layout.width; left += 4) {
@@ -250,7 +254,7 @@ export const createTrain: CreateEngine = (root, conditions) => {
       const left = across * layout.width + shift;
       far.globalAlpha = 0.55 + 0.35 * Math.sin(time * 0.9 + phase);
       far.fillRect(left, y, 1.5 * size, 1.7 * size);
-      glow(far, glows.warm, left + 0.6, y + 0.7, 4 * size, 0.4);
+      glow(far, "warm", left + 0.6, y + 0.7, 4 * size, 0.4);
     }
     far.globalAlpha = 1;
   }
@@ -320,7 +324,7 @@ export const createTrain: CreateEngine = (root, conditions) => {
     far.globalAlpha = 1;
   }
 
-  function drawFar(time: number, night: boolean) {
+  function drawFar(time: number, night: boolean, moving: boolean) {
     const { width } = layout;
     far.clearRect(0, 0, width, HEIGHT);
     if (night) {
@@ -329,15 +333,19 @@ export const createTrain: CreateEngine = (root, conditions) => {
     }
     drawPeople(time, night);
     const thickness = (night ? 0.16 : 0.24) * (1 + conditions.mist * 2.4 + conditions.rain * 0.6);
-    for (const cloud of mist) {
-      far.save();
-      far.translate(
-        ((cloud.across * (width + 140) + time * cloud.speed) % (width + 140)) - 70,
-        cloud.y,
+    for (const bank of mist) {
+      const x = ((bank.across * (width + 140) + time * bank.speed) % (width + 140)) - 70;
+      const diameter = 2 * bank.radius * (1 + conditions.mist * 0.35);
+      cloud(
+        far,
+        "soft",
+        x,
+        bank.y,
+        diameter * 2.1,
+        diameter * 0.42,
+        thickness,
+        moving && (conditions.mist === 0 || conditions.mist === 1),
       );
-      far.scale(2.1, 0.42);
-      glow(far, glows.soft, 0, 0, cloud.radius * (1 + conditions.mist * 0.35), thickness);
-      far.restore();
     }
     if (night) return drawWindowLight(time);
     if (clearness(conditions) < 0.5) return;
@@ -359,7 +367,7 @@ export const createTrain: CreateEngine = (root, conditions) => {
   function drawNear(seconds: number, time: number, night: boolean) {
     const { width } = layout;
     near.clearRect(0, 0, width, HEIGHT);
-    if (night) glow(near, glows.warm, on(HEADLAMP), RAILS - 11 * unit, 10, 0.5);
+    if (night) glow(near, "warm", on(HEADLAMP), RAILS - 11 * unit, 10, 0.5);
     for (let i = steam.length - 1; i >= 0; i--) {
       const cloud = steam[i];
       cloud.age += seconds;
@@ -374,7 +382,7 @@ export const createTrain: CreateEngine = (root, conditions) => {
       cloud.up *= 1 - seconds * 0.7;
       cloud.radius += cloud.growth * seconds;
       const alpha = cloud.alpha * (1 - age) * Math.min(1, age * 9) * (night ? 1.5 : 2.2);
-      glow(near, glows.soft, cloud.x, cloud.y, cloud.radius * 1.6, alpha);
+      glow(near, "soft", cloud.x, cloud.y, cloud.radius * 1.6, alpha);
     }
     if (conditions.rain > 0.02) {
       // Drops bounce off the wall.
@@ -389,7 +397,7 @@ export const createTrain: CreateEngine = (root, conditions) => {
       }
       near.globalAlpha = 1;
     }
-    drawFog(near, glows.soft, width, HEIGHT - 16, time, conditions.mist * (night ? 0.26 : 0.5));
+    drawFog(near, width, HEIGHT - 16, time, conditions.mist * (night ? 0.26 : 0.5), seconds > 0);
     falling(near, [0, 0, width, HEIGHT], seconds, time);
   }
 
@@ -399,18 +407,12 @@ export const createTrain: CreateEngine = (root, conditions) => {
     return clamp(at, half, layout.width - half);
   };
 
-  function light() {
-    lamps.forEach(({ element }, i) => {
-      element.toggleAttribute("data-lit", Math.abs(goal - x) < 70 && layout.names[i] === layout.at);
-    });
-  }
-
   return {
     place(next) {
       layout = next;
+      unit = train.getBoundingClientRect().width / TRAIN;
       far = fit(farCanvas, next.width, HEIGHT);
       near = fit(nearCanvas, next.width, HEIGHT);
-      unit = train.getBoundingClientRect().width / TRAIN;
       middle = next.narrow ? MIDDLE.narrow : MIDDLE.wide;
       const cell = next.names.length > 1 ? next.names[1] - next.names[0] : 0;
       lamps.forEach((lamp, i) => {
@@ -425,7 +427,7 @@ export const createTrain: CreateEngine = (root, conditions) => {
     travel(next) {
       layout = next;
       goal = reachable(next.at);
-      if (conditions.still) {
+      if (conditions.still || goal === x) {
         rolled += goal - x;
         stop();
         moveTrain();
@@ -441,8 +443,7 @@ export const createTrain: CreateEngine = (root, conditions) => {
         nextIdlePuff = between(0.35, 0.6);
         puff(0.7, 0.26, between(-13, -9));
       }
-      light();
-      drawFar(time, night);
+      drawFar(time, night, seconds > 0);
       drawNear(seconds, time, night);
       return x !== goal;
     },

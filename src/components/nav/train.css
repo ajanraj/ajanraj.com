@@ -47,13 +47,6 @@
   inset: auto 0 0;
   width: 100%;
   height: 31px;
-  .stone {
-    fill: var(--stone);
-  }
-  .edge {
-    fill: none;
-    stroke: var(--stone-edge);
-  }
 }
 .train .train-snow {
   fill: var(--snow);
@@ -64,6 +57,9 @@
   opacity: 1;
 }
 
+.train-lamp:not([style]) {
+  display: none;
+}
 .train-lamp {
   position: absolute;
   bottom: 29px;
@@ -107,66 +103,6 @@
   height: 29px;
   overflow: visible;
   fill: var(--engine);
-  .maroon {
-    fill: #9a2f3d;
-  }
-  .cream {
-    fill: #f0e2c1;
-  }
-  .black {
-    fill: #16223f;
-  }
-  .coal {
-    fill: #0a1020;
-  }
-  .brass {
-    fill: #e0a94f;
-  }
-  .buffer {
-    fill: #c23a3a;
-  }
-  .window {
-    fill: var(--window);
-  }
-  .passenger {
-    fill: #6b3f2c;
-    opacity: 0.8;
-  }
-  .head-lamp {
-    fill: #fff4cf;
-  }
-  .frame,
-  .roof,
-  .band,
-  .rod {
-    fill: none;
-  }
-  .frame {
-    stroke: #0a1226;
-    stroke-width: 1.1;
-  }
-  .roof {
-    stroke: #1a2440;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-  }
-  .band {
-    stroke: #e9c06c;
-    stroke-width: 0.6;
-  }
-  .rod {
-    stroke: #eef2f8;
-    stroke-linecap: round;
-  }
-  .tyre {
-    fill: #0c1428;
-    stroke: #b6c3d8;
-    stroke-width: 0.55;
-  }
-  .spoke {
-    stroke: #b6c3d8;
-    stroke-width: 0.5;
-  }
   .ray {
     fill: url("#nav-train-ray");
     opacity: 0;
