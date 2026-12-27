@@ -19,7 +19,7 @@
   width: 1600px;
   height: 44px;
   background-size: 800px 44px;
-  animation: meadow-clouds 120s linear infinite;
+  animation: meadow-clouds 120s linear infinite paused;
 }
 @keyframes meadow-clouds {
   to {
@@ -81,7 +81,7 @@
 }
 [data-weather="mist"] .meadow-fog {
   opacity: 0.85;
-  animation: meadow-fog 19s ease-in-out infinite alternate;
+  animation: meadow-fog 19s ease-in-out infinite alternate paused;
 }
 [data-light="night"][data-weather="mist"] .meadow-fog {
   opacity: 0.36;
@@ -199,21 +199,17 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .sheep[data-grazing] .sheep-head {
-    animation: sheep-nibble 900ms ease-in-out infinite;
+    animation: sheep-nibble 900ms ease-in-out infinite paused;
   }
   .sheep-ear {
-    animation: sheep-ear 4.3s infinite;
+    animation: sheep-ear 4.3s infinite paused;
   }
   .sheep-eyelid {
-    animation: sheep-blink 5.2s infinite;
+    animation: sheep-blink 5.2s infinite paused;
   }
   .sheep:nth-child(even) :is(.sheep-ear, .sheep-eyelid) {
     animation-delay: -2.2s;
   }
-}
-/* Behind the full screen painting. */
-[data-full-view] .meadow * {
-  animation-play-state: paused !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .meadow-clouds,

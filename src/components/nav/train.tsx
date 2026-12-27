@@ -1,7 +1,7 @@
 import "./train.css";
 import { Backdrop } from "./backdrop";
 import type { SceneProps } from "./scene";
-import { createTrain, STOPS } from "./train-engine";
+import { createTrain, DRIVING_WHEEL, STOPS } from "./train-engine";
 import { useScene } from "./use-scene";
 
 /** A steam train on a Highland viaduct. It stops under the selected name. */
@@ -60,35 +60,34 @@ const SNOW_ON_WALL = Array.from(
 
 const Viaduct = () => (
   <svg className="train-viaduct" viewBox="0 0 620 31" preserveAspectRatio="xMidYMin slice">
-    <path
-      className="stone"
-      fillRule="evenodd"
-      d={`M-20 2.5H740V60H-20z${ARCHES.map((arch) => `${arch}z`).join("")}`}
-    />
-    <path className="edge" d={ARCHES.join("")} />
-    <path className="stone" d="M-20 .5H740V4H-20z" />
-    <path className="edge" d="M-20 1H740" />
-    <path className="edge" strokeDasharray="5 2.5" d="M-20 5.5H740" />
+    <path fill="var(--stone)" fillRule="evenodd" d={`M-20 2.5H740V60H-20z${ARCHES.join("z")}z`} />
+    <path stroke="var(--stone-edge)" fill="none" d={ARCHES.join("")} />
+    <path fill="var(--stone)" d="M-20 .5H740V4H-20z" />
+    <path stroke="var(--stone-edge)" fill="none" d="M-20 1H740" />
+    <path stroke="var(--stone-edge)" fill="none" strokeDasharray="5 2.5" d="M-20 5.5H740" />
     <path className="train-snow" d={`M-20-1.3H740V2Q${SNOW_ON_WALL}H-20z`} />
   </svg>
 );
 
 /** The rails are at y=24. The engine turns the wheels, by their radius. */
-function Wheel({ x, radius, spokes }: { x: number; radius: number; spokes?: boolean }) {
-  const angles = spokes ? [0, 45, 90, 135] : [0];
+function Wheel({ x, spokes }: { x: number; spokes?: boolean }) {
+  const radius = spokes ? DRIVING_WHEEL : 2.1;
+  const r = radius - 0.5;
+  const d = r / Math.SQRT2;
   return (
     <g transform={`translate(${x} ${24 - radius})`}>
       <g className="wheel" data-radius={radius}>
-        <circle className="tyre" r={radius} />
-        {angles.map((angle) => (
-          <path
-            key={angle}
-            className="spoke"
-            d={`M${0.5 - radius} 0H${radius - 0.5}`}
-            transform={`rotate(${angle})`}
-          />
-        ))}
-        {spokes && <circle className="brass" r="0.9" />}
+        <circle fill="#0c1428" stroke="#b6c3d8" strokeWidth="0.55" r={radius} />
+        <path
+          stroke="#b6c3d8"
+          strokeWidth="0.5"
+          d={
+            spokes
+              ? `M-${r} 0H${r}M0 -${r}V${r}M-${d} -${d}L${d} ${d}M-${d} ${d}L${d} -${d}`
+              : `M-${r} 0H${r}`
+          }
+        />
+        {spokes && <circle fill="#e0a94f" r="0.9" />}
       </g>
     </g>
   );
@@ -99,27 +98,33 @@ const WINDOWS = [3, 9.2, 15.4, 21.6, 27.8];
 function Coach({ x, passengers }: { x: number; passengers: number[] }) {
   return (
     <g className="coach" data-x={x} transform={`translate(${x} 0)`}>
-      <path className="frame" d="M-3 18.5H1" />
-      <rect className="maroon" y="6.5" width="35" height="13.5" rx="1.8" />
+      <path fill="none" stroke="#0a1226" strokeWidth="1.1" d="M-3 18.5H1" />
+      <rect fill="#9a2f3d" y="6.5" width="35" height="13.5" rx="1.8" />
       <circle className="tail-lamp" cx="-0.6" cy="16" r="1.1" />
-      <path className="cream" d="M0 14V8.3a1.8 1.8 0 0 1 1.8-1.8h31.4a1.8 1.8 0 0 1 1.8 1.8V14z" />
-      <path className="roof" d="M.8 6.8Q17.5 3.6 34.2 6.8" />
+      <path fill="#f0e2c1" d="M0 14V8.3a1.8 1.8 0 0 1 1.8-1.8h31.4a1.8 1.8 0 0 1 1.8 1.8V14z" />
+      <path
+        fill="none"
+        stroke="#1a2440"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        d="M.8 6.8Q17.5 3.6 34.2 6.8"
+      />
       <path
         className="train-snow"
         d="M-.2 6.2Q17.5 1.3 35.2 6.2 34 7.3 32 6.3 17.5 3.4 3 6.3 1 7.3-.2 6.2z"
       />
       {WINDOWS.map((left) => (
-        <rect key={left} className="window" x={left} y="8.6" width="4.2" height="4" rx="0.7" />
+        <rect key={left} fill="var(--window)" x={left} y="8.6" width="4.2" height="4" rx="0.7" />
       ))}
       {passengers.map((left) => (
-        <g key={left} className="passenger">
+        <g key={left} fill="#6b3f2c" opacity="0.8">
           <path d={`M${left} 12.6q0-1.5 1.2-1.5t1.2 1.5z`} />
           <circle cx={left + 1.2} cy="10.3" r="0.8" />
         </g>
       ))}
-      <path className="frame" d="M3 20.3h9M23 20.3h9" />
+      <path fill="none" stroke="#0a1226" strokeWidth="1.1" d="M3 20.3h9M23 20.3h9" />
       {[5, 10.5, 24.5, 30].map((wheel) => (
-        <Wheel key={wheel} x={wheel} radius={2.1} />
+        <Wheel key={wheel} x={wheel} />
       ))}
     </g>
   );
@@ -136,27 +141,27 @@ const Engine = () => (
     <path className="ray" d="M124 13L170 3V26z" />
     <Coach x={0} passengers={[10.8, 17, 29.6]} />
     <Coach x={38} passengers={[4.6, 23.2, 29.3]} />
-    <path className="frame" d="M74 18.5h4" />
+    <path fill="none" stroke="#0a1226" strokeWidth="1.1" d="M74 18.5h4" />
     <path d="M76 11.5h10.5v8.5H76z" />
-    <path className="coal" d="M77 11.5q4.5-3 8.5 0z" />
-    <Wheel x={78.8} radius={2.1} />
-    <Wheel x={84} radius={2.1} />
+    <path fill="#0a1020" d="M77 11.5q4.5-3 8.5 0z" />
+    <Wheel x={78.8} />
+    <Wheel x={84} />
     <path d="M88 6h9v14h-9z" />
-    <path className="black" d="M87 5.4q5.5-2 11 0v1.4H87z" />
+    <path fill="#16223f" d="M87 5.4q5.5-2 11 0v1.4H87z" />
     <path className="train-snow" d="M87 5.2q5.5-3.7 11 0v.9q-5.5-2.2-11 0z" />
-    <rect className="window" x="90" y="8.2" width="4.6" height="4" rx="0.6" />
+    <rect fill="var(--window)" x="90" y="8.2" width="4.6" height="4" rx="0.6" />
     <rect x="96" y="9" width="20" height="8.2" rx="1.2" />
-    <path className="band" d="M101 9v8.2M106 9v8.2M111 9v8.2" />
-    <rect className="black" x="113.5" y="8.5" width="7" height="9.2" rx="1.6" />
-    <path className="black" d="M114.6 2.6h5l-.8 6.2h-3.4z" />
-    <path className="brass" d="M114 2h6.2v1.5H114zM103.5 9q0-3.4 2.5-3.4t2.5 3.4z" />
-    <path className="black" d="M95 17.2h27v2.6H95z" />
-    <path className="buffer" d="M121 16.5h1.8v4.6H121zM122.8 17.6h1.4v2.2h-1.4z" />
-    <circle className="head-lamp" cx="121" cy="11.8" r="1.5" />
-    <Wheel x={93} radius={3.7} spokes />
-    <Wheel x={101.5} radius={3.7} spokes />
-    <Wheel x={110} radius={3.7} spokes />
-    <Wheel x={117.5} radius={2.1} />
-    <path className="rod" d="M93 20.3h24" />
+    <path fill="none" stroke="#e9c06c" strokeWidth="0.6" d="M101 9v8.2M106 9v8.2M111 9v8.2" />
+    <rect fill="#16223f" x="113.5" y="8.5" width="7" height="9.2" rx="1.6" />
+    <path fill="#16223f" d="M114.6 2.6h5l-.8 6.2h-3.4z" />
+    <path fill="#e0a94f" d="M114 2h6.2v1.5H114zM103.5 9q0-3.4 2.5-3.4t2.5 3.4z" />
+    <path fill="#16223f" d="M95 17.2h27v2.6H95z" />
+    <path fill="#c23a3a" d="M121 16.5h1.8v4.6H121zM122.8 17.6h1.4v2.2h-1.4z" />
+    <circle fill="#fff4cf" cx="121" cy="11.8" r="1.5" />
+    {[93, 101.5, 110].map((x) => (
+      <Wheel key={x} x={x} spokes />
+    ))}
+    <Wheel x={117.5} />
+    <path className="rod" fill="none" stroke="#eef2f8" strokeLinecap="round" d="M93 20.3h24" />
   </svg>
 );

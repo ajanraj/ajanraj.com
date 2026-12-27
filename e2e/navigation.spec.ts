@@ -85,10 +85,39 @@ test("the scenes hold still for visitors who prefer reduced motion", async ({ pa
   expect((await bar.screenshot()).equals(before)).toBe(true);
 });
 
+test("the meadow sky pauses with the canvas behind a full-screen painting", async ({ page }) => {
+  await pick(page, 0.3);
+  await page.goto("/writing");
+  const clouds = page.locator(".meadow-clouds");
+  const position = () => clouds.evaluate((layer) => getComputedStyle(layer).transform);
+  const initial = await position();
+  await expect.poll(position).not.toBe(initial);
+
+  await page.getByRole("button", { name: "View full screen" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const paused = await position();
+  await page.waitForTimeout(250);
+  expect(await position()).toBe(paused);
+  await page.keyboard.press("Escape");
+  await expect.poll(position).not.toBe(paused);
+});
+
 test("the names still work when the scene cannot load", async ({ page }) => {
   await page.route(/\/nav\/(meadow|sea|train)(\.tsx|-[^/]+\.js)/, (route) => route.abort());
   await page.goto("/");
   await page.getByRole("link", { name: "Writing", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Writing");
   await expect(page.locator(".nav-scene")).toHaveCount(0);
+});
+
+test("the names and harbour stay usable without a canvas context", async ({ page }) => {
+  await pick(page, 0.5);
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto("/writing");
+  await expect(page.locator(".sea-painting img[data-loaded]")).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Gear" }).click();
+  await expect(nav.getByRole("link", { name: "Gear" })).toHaveAttribute("aria-current", "page");
 });

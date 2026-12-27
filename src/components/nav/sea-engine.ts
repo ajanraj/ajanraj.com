@@ -1,6 +1,7 @@
 import {
   between,
   clamp,
+  cloud,
   disc,
   drawBird,
   find,
@@ -8,7 +9,6 @@ import {
   glow,
   gradient,
   line,
-  makeGlows,
   seeded,
   TAU,
   type Brush,
@@ -46,8 +46,9 @@ function pull(spring: Spring, stiffness: number, damping: number, seconds: numbe
 export const createSea: CreateEngine = (root, conditions, signal) => {
   const canvas = find(root, "canvas", HTMLCanvasElement);
   const painting = find(root, ".sea-painting", HTMLElement);
-  const boat = find(root, ".sea-boat", SVGElement);
-  const glows = makeGlows();
+  const hull = new Path2D("M12.3 1.5h1.1V22h-1.1zM2 21.5q11 2 22.5 0-1.5 5-4.5 5H6.5q-3 0-4.5-5z");
+  const mainsail = new Path2D("M14.2 2.5Q22.5 11 22 19.2q-4-1.5-7.8-.4z");
+  const jib = new Path2D("M11.6 5Q5 12 4.2 19.2q3.7-1.4 7.4-.5z");
   const falling = makeFalling(31, conditions);
   const phase = moonPhase(new Date());
 
@@ -148,17 +149,21 @@ export const createSea: CreateEngine = (root, conditions, signal) => {
     if (age > 1) shootingStar = null;
   }
 
-  function drawClouds(time: number, night: boolean) {
+  function drawClouds(time: number, night: boolean, moving: boolean) {
     const span = layout.width + 200;
     for (let i = 0; i < 4; i++) {
-      brush.save();
-      brush.translate(
-        ((i * 0.27 * layout.width + time * (3.5 + i * 0.9)) % span) - 100,
+      const x = ((i * 0.27 * layout.width + time * (3.5 + i * 0.9)) % span) - 100;
+      const height = 20 + i * 3;
+      cloud(
+        brush,
+        night ? "cool" : "soft",
+        x,
         9 + i * 5.5,
+        height * 6.8,
+        height,
+        night ? 0.13 : 0.3,
+        moving,
       );
-      brush.scale(3.4, 0.5);
-      glow(brush, night ? glows.cool : glows.soft, 0, 0, 20 + i * 3, night ? 0.13 : 0.3);
-      brush.restore();
     }
   }
 
@@ -223,8 +228,8 @@ export const createSea: CreateEngine = (root, conditions, signal) => {
     brush.lineTo(x, LAMP.y + 1);
     brush.fill();
     const flare = Math.max(0, Math.sin(turn)) ** 8;
-    glow(brush, glows.warm, x, LAMP.y, 9 + flare * 22, 0.85 * strength);
-    glow(brush, glows.soft, x, LAMP.y, 3 + flare * 4, strength);
+    glow(brush, "warm", x, LAMP.y, 9 + flare * 22, 0.85 * strength);
+    glow(brush, "soft", x, LAMP.y, 3 + flare * 4, strength);
   }
 
   function drawWater(time: number, night: boolean) {
@@ -292,8 +297,8 @@ export const createSea: CreateEngine = (root, conditions, signal) => {
   function drawMoon(y: number) {
     const bright = 1 - cover(conditions);
     const { x } = moon;
-    glow(brush, glows.cool, x, y, 44 + 12 * conditions.mist, 0.55);
-    glow(brush, glows.soft, x, y, 17 + 7 * (1 - bright), 0.75 * (0.35 + 0.65 * bright));
+    glow(brush, "cool", x, y, 44 + 12 * conditions.mist, 0.55);
+    glow(brush, "soft", x, y, 17 + 7 * (1 - bright), 0.75 * (0.35 + 0.65 * bright));
     brush.globalAlpha = bright;
     brush.fillStyle = "#5a719e";
     disc(brush, x, y, 8);
@@ -320,7 +325,7 @@ export const createSea: CreateEngine = (root, conditions, signal) => {
   function drawSun(y: number, time: number) {
     const bright = 1 - cover(conditions);
     const day = conditions.light === "day";
-    glow(brush, glows.sun, moon.x, y, day ? 34 : 46, 0.9 * (0.4 + 0.6 * bright));
+    glow(brush, "sun", moon.x, y, day ? 34 : 46, 0.9 * (0.4 + 0.6 * bright));
     brush.globalAlpha = bright;
     brush.fillStyle = day ? "#fffdf0" : "#fffbe2";
     disc(brush, moon.x, y, 8);
@@ -403,15 +408,36 @@ export const createSea: CreateEngine = (root, conditions, signal) => {
     brush.globalAlpha = 1;
   }
 
-  function moveBoat(time: number, night: boolean) {
+  function drawBoat(time: number, night: boolean) {
     const rough = 1 + conditions.rain * 1.5 + conditions.snow * 0.3;
     const y = SEA + 10 + Math.sin(time * (1.7 + conditions.rain * 0.5)) * 1.1 * rough;
     const roll =
       Math.sin(time * (1.25 + conditions.rain * 0.6)) * 3 * rough - clamp(sail.speed / 14, -7, 7);
-    boat.style.transform = `translate(${sail.x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${roll.toFixed(2)}deg) scale(${layout.narrow ? 0.66 : 0.86})`;
-    if (!night) return;
+    if (night) drawLantern(y, time);
+
+    // Keep the boat and the water in one layer. It rolls about the middle of its hull.
+    const size = layout.narrow ? 0.66 : 0.86;
+    brush.save();
+    brush.translate(sail.x, y);
+    brush.rotate((roll * Math.PI) / 180);
+    brush.scale(size, size);
+    brush.translate(-13, -24);
+    brush.fillStyle = night ? "#0c1731" : "#51302b";
+    brush.fill(hull);
+    brush.fillStyle = night ? "#e9eefb" : "#fffdf4";
+    brush.fill(mainsail);
+    brush.fillStyle = night ? "#b9c8e6" : conditions.light === "day" ? "#e8573f" : "#f1c9a0";
+    brush.fill(jib);
+    if (night) {
+      brush.fillStyle = "#ffd27a";
+      disc(brush, 23, 19.5, 1.3);
+    }
+    brush.restore();
+  }
+
+  function drawLantern(y: number, time: number) {
     // The lantern and its light on the water.
-    glow(brush, glows.warm, sail.x + 9, y - 5, 9, 0.55);
+    glow(brush, "warm", sail.x + 9, y - 5, 9, 0.55);
     brush.strokeStyle = "#ffd27a";
     brush.lineWidth = 1.25;
     for (let i = 0; i < 3; i++) {
@@ -475,7 +501,7 @@ export const createSea: CreateEngine = (root, conditions, signal) => {
 
       brush.clearRect(0, 0, layout.width, HEIGHT);
       if (night) drawStars(seconds, time);
-      drawClouds(time, night);
+      drawClouds(time, night, seconds > 0);
       drawBulbs(time, night);
       drawBeam(time, night);
       drawWater(time, night);
@@ -488,14 +514,14 @@ export const createSea: CreateEngine = (root, conditions, signal) => {
       drawDolphin(seconds, night);
       drawFog(
         brush,
-        glows.soft,
         layout.width,
         SEA + 2,
         time,
         conditions.mist * (night ? 0.3 : 0.62),
+        seconds > 0,
       );
       falling(brush, [0, 0, layout.width, HEIGHT], seconds, time);
-      moveBoat(time, night);
+      drawBoat(time, night);
       return Math.abs(moon.speed) > 2 || Math.abs(sail.speed) > 4 || dolphin !== null;
     },
   };

@@ -72,6 +72,10 @@
   overflow: hidden;
   isolation: isolate;
 }
+/* Don't paint the default 300 × 150 box before the scene has been measured. */
+.nav-scene canvas:not([width]) {
+  display: none;
+}
 .nav-scene canvas {
   position: absolute;
   left: 0;

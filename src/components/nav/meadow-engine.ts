@@ -8,12 +8,17 @@ import {
   glow,
   gradient,
   line,
-  makeGlows,
   seeded,
   TAU,
   type Brush,
 } from "./canvas";
-import { loadFlowers, type FlowerArt, type RoundFlower, type TallFlower } from "./flowers";
+import {
+  drawFlower,
+  loadFlowers,
+  type FlowerArt,
+  type RoundFlower,
+  type TallFlower,
+} from "./flowers";
 import type { CreateEngine, Layout } from "./scene";
 import { LEGS } from "./sheep";
 import { clearness, drawFog, makeFalling } from "./weather";
@@ -107,7 +112,6 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
   const hedgeCanvas = find(root, ".meadow-hedge", HTMLCanvasElement);
   const lifeCanvas = find(root, ".meadow-life", HTMLCanvasElement);
   const gardenCanvas = find(root, ".meadow-garden", HTMLCanvasElement);
-  const glows = makeGlows();
   const fallingBehind = makeFalling(61, conditions);
   const fallingInFront = makeFalling(67, conditions);
 
@@ -116,6 +120,7 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
   let life: Brush;
   let garden: Brush;
   let layout: Layout;
+  let density = 1;
   /** How far the garden reaches past the sides and the bottom of the bar. */
   let margin = 0;
   let below = 0;
@@ -256,6 +261,7 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
     if (conditions.still) return 0;
     const u = x / layout.width;
     const rolling = Math.max(0, Math.sin(u * 3.2 - time * 0.95)) ** 5 * 0.085;
+    if (sinceGust >= 1.6) return rolling;
     const passing =
       Math.max(0, Math.sin(u * 3 - sinceGust * 3 + 1.2)) ** 2 *
       0.17 *
@@ -277,7 +283,7 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
       brush.translate(item.x, ground);
       brush.rotate(angle * 1.15);
       if (item.mirrored) brush.scale(-1, 1);
-      brush.drawImage(picture, -height / 4, -height, height / 2, height);
+      drawFlower(brush, picture, height / 2, density);
       brush.restore();
       return;
     }
@@ -300,7 +306,7 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
       brush.save();
       brush.translate(tip.x, tip.y);
       brush.rotate(item.turn + angle * 2.2);
-      brush.drawImage(picture, -size, -size, size * 2, size * 2);
+      drawFlower(brush, picture, size * 2, density);
       brush.restore();
     }
     item.tip = tip;
@@ -320,8 +326,10 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
     const away = pointer && reached ? x - pointer.x : null;
     const push = away === null ? 0 : (away < 0 ? -1 : 1) * Math.exp(-((away / 28) ** 2)) * 0.24;
     item.pushed += (push - item.pushed) * Math.min(1, seconds * 7);
+    const sway = 0.024 * Math.sin(clock * 1.5 + item.phase);
+    if (!conditions.rain) return sway;
     const beaten = Math.sin(clock * 6.5 + item.phase * 3) * 0.028 - 0.035;
-    return 0.024 * Math.sin(clock * 1.5 + item.phase) + conditions.rain * beaten;
+    return sway + conditions.rain * beaten;
   }
 
   function drawHedge(seconds: number) {
@@ -533,8 +541,8 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
         Math.sin(clock * speed * 1.7 + phase) * 8;
       const y = 40 + down * 140 + Math.cos(clock * speed + phase) * 10;
       const bright = Math.max(0, Math.sin(clock * speed * 2.1 + phase)) * out;
-      glow(garden, glows.firefly, x, y, 8, bright * 0.65);
-      glow(garden, glows.firefly, x, y, 2.5, bright);
+      glow(garden, "firefly", x, y, 8, bright * 0.65);
+      glow(garden, "firefly", x, y, 2.5, bright);
     }
     garden.globalCompositeOperation = "source-over";
   }
@@ -631,14 +639,7 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
         continue;
       }
       const x = cloud.x + left + cloud.age * 9 + Math.sin(clock + cloud.age * 5) * 1.2;
-      glow(
-        life,
-        glows.soft,
-        x,
-        cloud.y - cloud.age * 17,
-        2 + cloud.age * 5.5,
-        (1 - cloud.age) * 0.62,
-      );
+      glow(life, "soft", x, cloud.y - cloud.age * 17, 2 + cloud.age * 5.5, (1 - cloud.age) * 0.62);
     }
 
     life.fillStyle = night ? "#cfe0ff" : "#fff";
@@ -651,7 +652,7 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
     }
     life.globalAlpha = 1;
 
-    drawFog(life, glows.soft, width, 66, clock, mist * (night ? 0.3 : 0.55));
+    drawFog(life, width, 66, clock, mist * (night ? 0.3 : 0.55), seconds > 0);
     fallingBehind(life, [0, 0, width, HEIGHT], seconds, clock, 0.9);
     if (night || clearness(conditions) < 0.5) return;
     for (let i = 0; i < 4; i++) {
@@ -726,6 +727,11 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
     return false;
   }
 
+  // Setting even an unchanged SVG transform can invalidate the whole sheep.
+  function pose(part: Element, transform: string) {
+    if (part.getAttribute("transform") !== transform) part.setAttribute("transform", transform);
+  }
+
   function drawFlock(seconds: number) {
     let onTheWay = false;
     flock.forEach((one, i) => {
@@ -736,12 +742,12 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
         : Math.abs(Math.sin((one.hopping / HOP) * TAU)) * 11;
       const y = (i % 2 ? 1.5 : 0) - lift;
       one.element.style.transform = `translate(${(one.x - along).toFixed(1)}px, ${y.toFixed(1)}px)`;
-      one.body.setAttribute("transform", one.facing < 0 ? "translate(64 0) scale(-1 1)" : "");
+      pose(one.body, one.facing < 0 ? "translate(64 0) scale(-1 1)" : "");
       one.legs.forEach((leg, l) => {
         const front = l > 1;
         const stride = Math.sin(one.walked * 0.14 + (l % 2 ? Math.PI : 0) + (front ? 0.8 : 0)) * 26;
         const angle = walking ? stride : lift > 2 ? (front ? -26 : 26) : 0;
-        leg.setAttribute("transform", `rotate(${angle.toFixed(1)} ${LEGS[l]} 31)`);
+        pose(leg, `rotate(${angle.toFixed(1)} ${LEGS[l]} 31)`);
       });
       one.element.toggleAttribute("data-grazing", !walking && one.looking <= 0 && one.hopping <= 0);
     });
@@ -775,6 +781,15 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
 
   let clock = 0;
   function step(seconds: number, time: number) {
+    // Advance the paused CSS keyframes with the canvas. Let finite transitions,
+    // such as putting on a hat, run on the browser's own timeline.
+    if (seconds > 0) {
+      for (const motion of root.getAnimations({ subtree: true })) {
+        if (motion instanceof CSSAnimation && motion.timeline === document.timeline) {
+          motion.currentTime = Number(motion.currentTime) + seconds * 1000;
+        }
+      }
+    }
     clock = time;
     along += (alongGoal - along) * Math.min(1, seconds * 2.1);
     layers.forEach((layer, i) => {
@@ -809,6 +824,7 @@ export const createMeadow: CreateEngine = (root, conditions, signal) => {
       margin = next.beside;
       below = next.below;
       hedge = fit(hedgeCanvas, next.width, FLOOR);
+      density = hedge.getTransform().a;
       life = fit(lifeCanvas, next.width, HEIGHT);
       garden = fit(gardenCanvas, next.width + margin * 2, FLOOR + below);
       gardenCanvas.style.left = `${-margin}px`;

@@ -31,13 +31,13 @@ function brushFor(canvas: HTMLCanvasElement): Brush {
 /** Sizes a canvas for the screen. Afterwards one unit is one CSS pixel. */
 export function fit(canvas: HTMLCanvasElement, width: number, height: number): Brush {
   const density = Math.min(2, window.devicePixelRatio || 1);
+  dots.clear();
   canvas.width = Math.round(width * density);
   canvas.height = Math.round(height * density);
   canvas.style.width = `${width}px`;
   canvas.style.height = `${height}px`;
   const brush = brushFor(canvas);
   brush.setTransform(density, 0, 0, density, 0, 0);
-  brush.imageSmoothingQuality = "high";
   return brush;
 }
 
@@ -64,29 +64,38 @@ export function gradient(
   return fill;
 }
 
-function softDot(rgb: string) {
-  return stamp(64, 64, (brush) => {
+const COLORS = {
+  soft: "#ecf2fc",
+  warm: "#ffce78",
+  cool: "#b0ceff",
+  sun: "#ffe296",
+  firefly: "#e2ff8c",
+};
+type Glow = keyof typeof COLORS;
+const dots = new Map<string, HTMLCanvasElement>();
+
+/** Make only the lights this scene needs. The soft gradients need no expensive cubic resampling. */
+function softDot(color: Glow, width = 64, height = 64) {
+  const key = `${color} ${width} ${height}`;
+  const ready = dots.get(key);
+  if (ready) return ready;
+  const rgb = COLORS[color];
+  const dot = stamp(width, height, (brush) => {
+    brush.scale(width / 64, height / 64);
     const fill = brush.createRadialGradient(32, 32, 0, 32, 32, 32);
-    fill.addColorStop(0, `rgba(${rgb},1)`);
-    fill.addColorStop(0.35, `rgba(${rgb},0.55)`);
-    fill.addColorStop(1, `rgba(${rgb},0)`);
+    fill.addColorStop(0, rgb);
+    fill.addColorStop(0.35, rgb + "8c");
+    fill.addColorStop(1, rgb + "00");
     brush.fillStyle = fill;
     brush.fillRect(0, 0, 64, 64);
   });
+  dots.set(key, dot);
+  return dot;
 }
-
-/** Soft dots of light, steam and fog. */
-export const makeGlows = () => ({
-  soft: softDot("236,242,252"),
-  warm: softDot("255,206,120"),
-  cool: softDot("176,206,255"),
-  sun: softDot("255,226,150"),
-  firefly: softDot("226,255,140"),
-});
 
 export function glow(
   brush: Brush,
-  dot: HTMLCanvasElement,
+  color: Glow,
   x: number,
   y: number,
   radius: number,
@@ -94,8 +103,31 @@ export function glow(
 ) {
   if (alpha <= 0 || radius <= 0) return;
   brush.globalAlpha = Math.min(1, alpha);
-  brush.drawImage(dot, x - radius, y - radius, radius * 2, radius * 2);
+  brush.drawImage(softDot(color), x - radius, y - radius, radius * 2, radius * 2);
   brush.globalAlpha = 1;
+}
+
+/** Broad, soft clouds drift without changing shape. Stamp them at screen size, pixel for pixel. */
+export function cloud(
+  brush: Brush,
+  color: Glow,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  alpha: number,
+  moving: boolean,
+) {
+  const scale = brush.getTransform().a;
+  const w = Math.round(width * scale);
+  const h = Math.round(height * scale);
+  // The first frame, still pictures and changing sizes only need the small dot.
+  const dot = moving ? softDot(color, w, h) : softDot(color);
+  brush.save();
+  brush.resetTransform();
+  brush.globalAlpha = alpha;
+  brush.drawImage(dot, Math.round(x * scale - w / 2), Math.round(y * scale - h / 2), w, h);
+  brush.restore();
 }
 
 export function disc(brush: Brush, x: number, y: number, radius: number) {

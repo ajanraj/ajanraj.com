@@ -8,8 +8,8 @@ export function useScene(create: CreateEngine, { active, light, weather, paused 
   const runner = useRef<SceneRunner>(null);
   const still = useReducedMotion();
   useEffect(() => {
-    if (!root.current) return;
     try {
+      if (!root.current?.querySelector("canvas")?.getContext("2d")) return;
       runner.current = new SceneRunner(root.current, create, still);
     } catch {
       // Without a canvas the names still have their picture behind them.
