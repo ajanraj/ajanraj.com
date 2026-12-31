@@ -23,7 +23,7 @@
     "@aws-sdk/client-s3": "^3.1191.0",
     "@content-collections/core": "^0.15.5",
     "@content-collections/vite": "^0.3.2",
-    "@fontsource/geist-mono": "^5.3.1",
+    "@fontsource/geist-mono": "^6.0.1",
     "@fontsource/instrument-serif": "^5.3.1",
     "@fontsource/lora": "^5.3.1",
     "@pierre/highlights": "0.7.0",
