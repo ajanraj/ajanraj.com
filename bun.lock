@@ -10,7 +10,7 @@
         "@content-collections/vite": "^0.3.2",
         "@fontsource/geist-mono": "^5.3.1",
         "@fontsource/instrument-serif": "^5.3.1",
-        "@fontsource/lora": "^5.3.1",
+        "@fontsource/lora": "^6.0.1",
         "@pierre/highlights": "0.7.0",
         "@pierre/words": "0.3.0",
         "@radix-ui/react-avatar": "^1.3.4",
@@ -250,7 +250,7 @@
 
     "@fontsource/instrument-serif": ["@fontsource/instrument-serif@5.3.1", "", {}, "sha512-Z1xRLMeqGfl774ebhwMG7LeOjheQVb/y8vonL7stYirkT/tKA506JJr2Pa0gwHBaiYMMf6CN+cw9bpPhBKdhHQ=="],
 
-    "@fontsource/lora": ["@fontsource/lora@5.3.1", "", {}, "sha512-0hXt42iaD/kCVHxBi5Txxc09vHsaAvOAaaFkVNmEYRcrccfdbYyJjBts2A6HjTuD+2MkThQM3O7UVAoIBR3nXg=="],
+    "@fontsource/lora": ["@fontsource/lora@6.0.1", "", {}, "sha512-2d6tqOPnzYKLmcR5EI85WL/dIgwV4fB2Had3R1BAK7Icx1xGpJqOvmBaRKRSFOxjpk9sDCbQ/nFlIb5b3p9gVw=="],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 
