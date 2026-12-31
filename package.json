@@ -24,7 +24,7 @@
     "@content-collections/core": "^0.15.5",
     "@content-collections/vite": "^0.3.2",
     "@fontsource/geist-mono": "^5.3.1",
-    "@fontsource/instrument-serif": "^5.3.1",
+    "@fontsource/instrument-serif": "^6.0.0",
     "@fontsource/lora": "^5.3.1",
     "@pierre/highlights": "0.7.0",
     "@pierre/words": "0.3.0",
