@@ -8,7 +8,7 @@
         "@aws-sdk/client-s3": "^3.1191.0",
         "@content-collections/core": "^0.15.5",
         "@content-collections/vite": "^0.3.2",
-        "@fontsource/geist-mono": "^5.3.1",
+        "@fontsource/geist-mono": "^6.0.1",
         "@fontsource/instrument-serif": "^5.3.1",
         "@fontsource/lora": "^5.3.1",
         "@pierre/highlights": "0.7.0",
@@ -246,7 +246,7 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
-    "@fontsource/geist-mono": ["@fontsource/geist-mono@5.3.1", "", {}, "sha512-Zln23k+Zpo++dJfjTYZ0rJ9fBmWoNBP2b2F60kkeViwTzx1J0EmpEvSMpP4IBrpxJvNTnp3AVCCjgZA4hffS5g=="],
+    "@fontsource/geist-mono": ["@fontsource/geist-mono@6.0.1", "", {}, "sha512-WUNAb8cVE25AV5xVRjdBUjre57rjDun0PlblCTf/3b6AuTUuOJmouJVKVmMy6Rk7eedYPpVwW0onJ6PZ1PVvuQ=="],
 
     "@fontsource/instrument-serif": ["@fontsource/instrument-serif@5.3.1", "", {}, "sha512-Z1xRLMeqGfl774ebhwMG7LeOjheQVb/y8vonL7stYirkT/tKA506JJr2Pa0gwHBaiYMMf6CN+cw9bpPhBKdhHQ=="],
 
